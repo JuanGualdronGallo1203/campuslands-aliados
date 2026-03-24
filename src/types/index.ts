@@ -5,3 +5,4 @@ export interface ApiResponse<T> {
 
 export * from './aliado.types'
 export * from './auth.types'
+export * from './comercial.types'
