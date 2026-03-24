@@ -1,11 +1,20 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import Layout from './components/layout/Layout'
-import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
 import Dashboard from './pages/dashboard/Dashboard'
+import AdminLayout from './pages/admin/AdminLayout'
+import AdminDashboard from './pages/admin/AdminDashboard'
+import ComercialList from './pages/admin/comerciales/ComercialList'
+import ComercialCreate from './pages/admin/comerciales/ComercialCreate'
+import ComercialEdit from './pages/admin/comerciales/ComercialEdit'
+import LeadsList from './pages/admin/leads/LeadsList'
+import Informes from './pages/admin/informes/Informes'
+import AliadoLayout from './pages/aliado/AliadoLayout'
+import AliadoDashboard from './pages/aliado/dashboard/AliadoDashboard'
+import ReferidosList from './pages/aliado/referidos/ReferidosList'
 import AliadosList from './pages/aliados/AliadosList'
 import AliadoDetail from './pages/aliados/AliadoDetail'
 import { ROUTES } from './constants/routes'
@@ -15,10 +24,29 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          {/* Rutas full-screen */}
+          <Route path={ROUTES.LOGIN} element={<Login />} />
+          <Route path={ROUTES.REGISTER} element={<Register />} />
+
+          {/* Rutas admin con su propio layout */}
+          <Route path={ROUTES.ADMIN} element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="comerciales" element={<ComercialList />} />
+            <Route path="comerciales/nuevo" element={<ComercialCreate />} />
+            <Route path="comerciales/:id/editar" element={<ComercialEdit />} />
+            <Route path="leads" element={<LeadsList />} />
+            <Route path="informes" element={<Informes />} />
+          </Route>
+
+          {/* Rutas aliado */}
+          <Route path={ROUTES.ALIADO_HOME} element={<AliadoLayout />}>
+            <Route path="dashboard" element={<AliadoDashboard />} />
+            <Route path="referidos" element={<ReferidosList />} />
+          </Route>
+
+          {/* Rutas con Layout general */}
           <Route path={ROUTES.HOME} element={<Layout />}>
-            <Route index element={<Home />} />
-            <Route path={ROUTES.LOGIN} element={<Login />} />
-            <Route path={ROUTES.REGISTER} element={<Register />} />
+            <Route index element={<Navigate to={ROUTES.LOGIN} replace />} />
             <Route path={ROUTES.DASHBOARD} element={<Dashboard />} />
             <Route path={ROUTES.ALIADOS} element={<AliadosList />} />
             <Route path={ROUTES.ALIADO_DETAIL} element={<AliadoDetail />} />
