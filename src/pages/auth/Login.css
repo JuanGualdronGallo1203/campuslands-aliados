@@ -1,0 +1,271 @@
+.login-page {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  background: #0d0e14;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+}
+
+/* ── Panel izquierdo ── */
+.login-hero {
+  flex: 1;
+  position: relative;
+  background: radial-gradient(ellipse at 60% 40%, #2d1b69 0%, #130f2a 50%, #0d0e14 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  overflow: hidden;
+}
+
+/* Puntos decorativos de fondo */
+.login-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, rgba(99,102,241,0.15) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.login-hero-decoration {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.login-hero-cube {
+  width: 280px;
+  max-width: 70%;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 40px rgba(124,58,237,0.5));
+}
+
+.login-hero-text {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+  max-width: 420px;
+  width: 100%;
+}
+
+.login-hero-text h1 {
+  font-size: 30px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+  color: #fff;
+}
+
+.login-hero-text p {
+  font-size: 15px;
+  color: rgba(255,255,255,0.55);
+  line-height: 1.6;
+}
+
+/* ── Panel derecho ── */
+.login-panel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #111218;
+  padding: 40px 24px;
+}
+
+.login-card {
+  background: #1a1c25;
+  border-radius: 16px;
+  padding: 40px 44px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 24px 48px rgba(0,0,0,0.4);
+}
+
+/* ── Tab switcher ── */
+.login-tabs {
+  display: flex;
+  gap: 4px;
+  background: #111218;
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 32px;
+}
+
+.login-tab {
+  flex: 1;
+  padding: 9px 0;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.login-tab.active {
+  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  color: #fff;
+}
+
+.login-tab:not(.active) {
+  background: transparent;
+  color: #9ca3af;
+}
+
+.login-tab:not(.active):hover {
+  color: #d1d5db;
+}
+
+/* ── Títulos ── */
+.login-card h2 {
+  font-size: 26px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0 0 6px;
+  text-align: left;
+}
+
+.login-card .login-subtitle {
+  font-size: 14px;
+  color: #9ca3af;
+  margin: 0 0 28px;
+  text-align: left;
+}
+
+/* ── Campos ── */
+.login-field {
+  margin-bottom: 18px;
+}
+
+.login-field label {
+  display: block;
+  font-size: 13px;
+  color: #d1d5db;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.login-field .input-wrap {
+  position: relative;
+}
+
+.login-field input {
+  width: 100%;
+  background: #232530;
+  border: 1px solid #2e3040;
+  border-radius: 10px;
+  padding: 13px 16px;
+  font-size: 15px;
+  color: #f3f4f6;
+  outline: none;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.login-field input::placeholder {
+  color: #4b5163;
+}
+
+.login-field input:focus {
+  border-color: #6366f1;
+}
+
+.login-field .eye-btn {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  color: #6b7280;
+  display: flex;
+  align-items: center;
+}
+
+.login-field .eye-btn:hover {
+  color: #9ca3af;
+}
+
+.login-field input.has-icon {
+  padding-right: 44px;
+}
+
+/* ── Forgot password ── */
+.login-forgot {
+  display: block;
+  text-align: right;
+  font-size: 13px;
+  color: #818cf8;
+  text-decoration: none;
+  margin-top: 8px;
+}
+
+.login-forgot:hover {
+  color: #a5b4fc;
+}
+
+/* ── Botón submit ── */
+.login-submit {
+  width: 100%;
+  padding: 14px;
+  margin-top: 28px;
+  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+}
+
+.login-submit:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.login-submit:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.login-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ── Footer card ── */
+.login-card-footer {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.login-card-footer a {
+  color: #818cf8;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.login-card-footer a:hover {
+  color: #a5b4fc;
+}
+
+/* ── Error ── */
+.login-error {
+  background: rgba(239,68,68,0.1);
+  border: 1px solid rgba(239,68,68,0.3);
+  color: #fca5a5;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-top: 16px;
+}
