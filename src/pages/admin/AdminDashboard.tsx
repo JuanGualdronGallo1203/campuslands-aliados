@@ -47,7 +47,7 @@ export default function AdminDashboard() {
         {loading ? (
           <p style={{ color: '#6b7280' }}>Cargando estadísticas...</p>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
             {cards.map(card => (
               <div key={card.label} style={{
                 background: '#1a1c25',

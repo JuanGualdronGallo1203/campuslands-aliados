@@ -86,14 +86,14 @@ export default function AliadoDashboard() {
 
       <div className="admin-content" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
         {/* Stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
           <StatCard label="Total referidos" value={stats?.totalReferidos ?? 0} />
           <StatCard label="Ganancia este mes" value={stats?.gananciaMes ?? 0} prefix="$" />
           <StatCard label="Total ganado" value={stats?.gananciaTotal ?? 0} prefix="$" />
         </div>
 
         {/* Gráfico + Código */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
           {/* Gráfico últimos 5 meses */}
           <div style={{ background: '#1a1c25', borderRadius: '12px', padding: '24px' }}>
             <p style={{ color: '#fff', fontWeight: 600, fontSize: '15px', margin: '0 0 20px' }}>

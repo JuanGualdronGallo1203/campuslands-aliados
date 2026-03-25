@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { ROUTES } from '../../constants/routes'
@@ -54,6 +55,7 @@ const navItems = [
 export default function AliadoLayout() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
   async function handleLogout() {
     await signOut()
@@ -64,7 +66,13 @@ export default function AliadoLayout() {
 
   return (
     <div className="admin-shell">
-      <aside className="admin-aside">
+      {/* ── Overlay mobile ── */}
+      <div 
+        className={`admin-overlay ${isSidebarOpen ? 'open' : ''}`} 
+        onClick={() => setIsSidebarOpen(false)} 
+      />
+
+      <aside className={`admin-aside ${isSidebarOpen ? 'open' : ''}`}>
         <div className="admin-brand">
           <h2>Campuslands</h2>
           <span>Portal Aliado</span>
@@ -78,6 +86,7 @@ export default function AliadoLayout() {
               to={item.to}
               end={item.end}
               className={({ isActive }) => `admin-nav-item${isActive ? ' active' : ''}`}
+              onClick={() => setIsSidebarOpen(false)}
             >
               {item.icon}
               {item.label}
@@ -97,6 +106,20 @@ export default function AliadoLayout() {
       </aside>
 
       <main className="admin-main">
+        <div className="admin-mobile-header">
+          <button 
+            className="admin-mobile-menu-btn" 
+            onClick={() => setIsSidebarOpen(true)}
+            aria-label="Menu"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <span className="admin-mobile-brand">Portal Aliado</span>
+        </div>
         <Outlet />
       </main>
     </div>

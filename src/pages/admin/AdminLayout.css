@@ -8,7 +8,8 @@
 /* ── Aside nav ── */
 .admin-aside {
   width: 240px;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
   background: #111218;
   border-right: 1px solid #1e2030;
   display: flex;
@@ -43,6 +44,22 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.admin-nav::-webkit-scrollbar {
+  width: 4px;
+}
+.admin-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-nav::-webkit-scrollbar-thumb {
+  background: #2e3040;
+  border-radius: 4px;
+}
+.admin-nav::-webkit-scrollbar-thumb:hover {
+  background: #4b5163;
 }
 
 .admin-nav-item {
@@ -173,4 +190,81 @@
 .admin-content {
   padding: 32px;
   flex: 1;
+}
+
+/* ── Mobile Header y Overlay ── */
+.admin-mobile-header {
+  display: none;
+  background: #111218;
+  padding: 16px 20px;
+  border-bottom: 1px solid #1e2030;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.admin-mobile-menu-btn {
+  background: transparent;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-mobile-brand {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.admin-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 8;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+/* ── Media queries ── */
+@media (max-width: 860px) {
+  .admin-mobile-header {
+    display: flex;
+  }
+
+  .admin-aside {
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 30;
+  }
+
+  .admin-aside.open {
+    transform: translateX(0);
+  }
+
+  .admin-main {
+    margin-left: 0;
+  }
+
+  .admin-overlay.open {
+    display: block;
+    opacity: 1;
+  }
+
+  /* Ajustar topbar y content padding en mobile */
+  .admin-topbar {
+    padding: 20px;
+  }
+
+  .admin-content {
+    padding: 20px;
+  }
 }
