@@ -103,12 +103,6 @@ export default function ReferidosList() {
           <h1>Mis referidos</h1>
           <p>{total} referido{total !== 1 ? 's' : ''} en total</p>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          style={{ padding: '9px 18px', background: 'linear-gradient(135deg, #6366f1, #7c3aed)', border: 'none', borderRadius: '8px', color: '#fff', fontSize: '14px', fontWeight: 500, cursor: 'pointer' }}
-        >
-          + Agregar referido
-        </button>
       </div>
 
       <div className="admin-content">

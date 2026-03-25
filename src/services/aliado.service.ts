@@ -1,12 +1,43 @@
 import { supabase } from '../lib/supabase'
 import type { ApiResponse } from '../types'
 
+export type Genero = 'Masculino' | 'Femenino'
+
 export interface AliadoPerfil {
   id: number
   nombre: string
   apellido?: string
   correo?: string
   codigo_aliado?: string
+}
+
+export interface AliadoDatos {
+  nombre: string
+  apellido?: string
+  documento?: number
+  fecha_nacimiento?: string
+  telefono?: string
+  ciudad?: string
+  genero?: Genero
+  dirrecion?: string
+  barrio?: string
+}
+
+export async function getAliadoDatos(authUserId: string): Promise<ApiResponse<AliadoDatos & { id: number; correo?: string }>> {
+  const { data, error } = await supabase
+    .from('aliado')
+    .select('id, nombre, apellido, correo, documento, fecha_nacimiento, telefono, ciudad, genero, dirrecion, barrio')
+    .eq('auth_user_id', authUserId)
+    .single()
+  return { data: data ?? null, error: error?.message ?? null }
+}
+
+export async function updateAliadoDatos(id: number, payload: AliadoDatos): Promise<ApiResponse<null>> {
+  const { error } = await supabase
+    .from('aliado')
+    .update(payload)
+    .eq('id', id)
+  return { data: null, error: error?.message ?? null }
 }
 
 export interface AliadoStats {
@@ -24,6 +55,37 @@ export interface MesData {
 }
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+
+export interface AliadoAdmin {
+  id: number
+  nombre: string
+  apellido?: string
+  correo?: string
+  documento?: number
+  telefono?: string
+  ciudad?: string
+  genero?: string
+  dirrecion?: string
+  barrio?: string
+  fecha_nacimiento?: string
+  estado_aliado?: boolean
+  fecha_creacion?: string
+  codigo_aliado?: string
+  gremio_id?: number
+}
+
+export async function listarAliadosAdmin(): Promise<ApiResponse<AliadoAdmin[]>> {
+  const { data, error } = await supabase
+    .from('aliado')
+    .select('id, nombre, apellido, correo, documento, telefono, ciudad, genero, dirrecion, barrio, fecha_nacimiento, estado_aliado, fecha_creacion, codigo_aliado, gremio_id')
+    .order('fecha_creacion', { ascending: false })
+  return { data: data ?? null, error: error?.message ?? null }
+}
+
+export async function toggleEstadoAliado(id: number, estado: boolean): Promise<ApiResponse<null>> {
+  const { error } = await supabase.from('aliado').update({ estado_aliado: estado }).eq('id', id)
+  return { data: null, error: error?.message ?? null }
+}
 
 export async function getAliadoPerfil(authUserId: string): Promise<ApiResponse<AliadoPerfil>> {
   const { data, error } = await supabase

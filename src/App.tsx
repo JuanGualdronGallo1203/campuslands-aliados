@@ -12,9 +12,14 @@ import ComercialCreate from './pages/admin/comerciales/ComercialCreate'
 import ComercialEdit from './pages/admin/comerciales/ComercialEdit'
 import LeadsList from './pages/admin/leads/LeadsList'
 import Informes from './pages/admin/informes/Informes'
+import ComercialLayout from './pages/comercial/ComercialLayout'
+import ComercialLeads from './pages/comercial/leads/ComercialLeads'
 import AliadoLayout from './pages/aliado/AliadoLayout'
 import AliadoDashboard from './pages/aliado/dashboard/AliadoDashboard'
 import ReferidosList from './pages/aliado/referidos/ReferidosList'
+import DatosBancarios from './pages/aliado/datosBancarios/DatosBancarios'
+import MisDatos from './pages/aliado/misDatos/MisDatos'
+import AliadosAdminList from './pages/admin/aliados/AliadosAdminList'
 import AliadosList from './pages/aliados/AliadosList'
 import AliadoDetail from './pages/aliados/AliadoDetail'
 import { ROUTES } from './constants/routes'
@@ -34,14 +39,23 @@ function App() {
             <Route path="comerciales" element={<ComercialList />} />
             <Route path="comerciales/nuevo" element={<ComercialCreate />} />
             <Route path="comerciales/:id/editar" element={<ComercialEdit />} />
+            <Route path="aliados" element={<AliadosAdminList />} />
             <Route path="leads" element={<LeadsList />} />
             <Route path="informes" element={<Informes />} />
+          </Route>
+
+          {/* Rutas comercial */}
+          <Route path={ROUTES.COMERCIAL_HOME} element={<ComercialLayout />}>
+            <Route index element={<Navigate to={ROUTES.COMERCIAL_LEADS} replace />} />
+            <Route path="leads" element={<ComercialLeads />} />
           </Route>
 
           {/* Rutas aliado */}
           <Route path={ROUTES.ALIADO_HOME} element={<AliadoLayout />}>
             <Route path="dashboard" element={<AliadoDashboard />} />
             <Route path="referidos" element={<ReferidosList />} />
+            <Route path="datos-bancarios" element={<DatosBancarios />} />
+            <Route path="mis-datos" element={<MisDatos />} />
           </Route>
 
           {/* Rutas con Layout general */}
