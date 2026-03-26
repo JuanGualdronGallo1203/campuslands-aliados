@@ -97,6 +97,19 @@ export default function ComercialLayout() {
             </svg>
             Seguimiento
           </NavLink>
+
+          {/* ── Mis datos ── */}
+          <NavLink
+            to={ROUTES.COMERCIAL_MIS_DATOS}
+            className={({ isActive }) => `admin-nav-item${isActive ? ' active' : ''}`}
+            onClick={() => setIsSidebarOpen(false)}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            Mis datos
+          </NavLink>
         </nav>
 
         <div className="admin-aside-footer">

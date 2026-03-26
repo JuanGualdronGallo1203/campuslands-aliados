@@ -13,6 +13,29 @@ export interface ComercialPerfil {
   correo?: string
 }
 
+export interface ComercialDatos {
+  nombre: string
+  apellido?: string
+  telefono?: string
+}
+
+export async function getComercialDatos(authUserId: string): Promise<ApiResponse<ComercialDatos & { id: number; correo?: string }>> {
+  const { data, error } = await supabase
+    .from('comercial')
+    .select('id, nombre, apellido, correo, telefono')
+    .eq('auth_user_id', authUserId)
+    .single()
+  return { data: data ?? null, error: error?.message ?? null }
+}
+
+export async function updateComercialDatos(id: number, payload: ComercialDatos): Promise<ApiResponse<null>> {
+  const { error } = await supabase
+    .from('comercial')
+    .update(payload)
+    .eq('id', id)
+  return { data: null, error: error?.message ?? null }
+}
+
 export interface LeadComercial {
   lead_id: number
   fecha_creacion: string

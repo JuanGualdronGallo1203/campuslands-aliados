@@ -15,6 +15,7 @@ import Informes from './pages/admin/informes/Informes'
 import ComercialLayout from './pages/comercial/ComercialLayout'
 import ComercialLeads from './pages/comercial/leads/ComercialLeads'
 import ComercialSeguimiento from './pages/comercial/seguimiento/ComercialSeguimiento'
+import ComercialMisDatos from './pages/comercial/misDatos/ComercialMisDatos'
 import AliadoLayout from './pages/aliado/AliadoLayout'
 import AliadoDashboard from './pages/aliado/dashboard/AliadoDashboard'
 import ReferidosList from './pages/aliado/referidos/ReferidosList'
@@ -57,6 +58,7 @@ function App() {
             <Route path="leads/contactados" element={<ComercialLeads />} />
             <Route path="leads/no-contactados" element={<ComercialLeads />} />
             <Route path="seguimiento" element={<ComercialSeguimiento />} />
+            <Route path="mis-datos" element={<ComercialMisDatos />} />
           </Route>
 
           {/* Rutas aliado */}

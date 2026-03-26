@@ -18,6 +18,7 @@ export const ROUTES = {
   COMERCIAL_LEADS_CONTACTADOS: '/comercial/leads/contactados',
   COMERCIAL_LEADS_NO_CONTACTADOS: '/comercial/leads/no-contactados',
   COMERCIAL_SEGUIMIENTO: '/comercial/seguimiento',
+  COMERCIAL_MIS_DATOS: '/comercial/mis-datos',
   ALIADO_HOME: '/aliado',
   ALIADO_DASHBOARD: '/aliado/dashboard',
   ALIADO_REFERIDOS: '/aliado/referidos',
