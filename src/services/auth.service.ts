@@ -39,59 +39,74 @@ if (adminRes.data)     return 'administrador'
   return null
 }
 
+function generarCodigo(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+  let codigo = 'AL-'
+  for (let i = 0; i < 6; i++) {
+    codigo += chars[Math.floor(Math.random() * chars.length)]
+  }
+  return codigo
+}
+
+async function generarCodigoUnico(): Promise<string> {
+  let codigo = generarCodigo()
+  while (true) {
+    const { data } = await supabase
+      .from('aliado')
+      .select('id')
+      .eq('codigo_aliado', codigo)
+      .maybeSingle()
+    if (!data) return codigo
+    codigo = generarCodigo()
+  }
+}
+
 /**
  * Registra un nuevo Aliado en dos pasos:
  * 1. Crea el usuario en auth.users (Supabase Auth)
- * 2. Inserta el perfil en la tabla pública `aliado`
+ * 2. Inserta el perfil en la tabla pública `aliado` con un código único
  */
 export async function registrarAliado(
   datos: AliadoRegisterCredentials
 ): Promise<ApiResponse<null>> {
   try {
     // ── Paso 1: Registrar en Supabase Auth ──────────────────────────────────
-    // signUp crea la entrada en auth.users y devuelve el usuario creado.
     const { data: authData, error: authError } = await supabase.auth.signUp({
-      email: datos.correo,   // signUp de Supabase siempre usa `email`
+      email: datos.correo,
       password: datos.password,
     })
 
-    // Si falla el registro de auth (email duplicado, contraseña débil, etc.)
-    // detenemos el flujo y retornamos el mensaje de error.
     if (authError) {
       return { data: null, error: authError.message }
     }
 
-    // Extraemos el UUID del usuario recién creado.
-    // En casos muy excepcionales Supabase puede devolver data sin user.
     const userId = authData.user?.id
     if (!userId) {
       return { data: null, error: 'No se pudo obtener el ID del usuario registrado.' }
     }
 
-    // ── Paso 2: Insertar perfil en la tabla pública `aliado` ────────────────
-    // Guardamos los datos del formulario junto con auth_user_id,
-    // que es la FK que vincula este registro con auth.users.
+    // ── Paso 2: Generar código de aliado único ───────────────────────────────
+    const codigoAliado = await generarCodigoUnico()
+
+    // ── Paso 3: Insertar perfil en la tabla pública `aliado` ────────────────
     const { error: profileError } = await supabase
       .from('aliado')
       .insert({
-        auth_user_id: userId,       // FK → auth.users.id
+        auth_user_id: userId,
         nombre: datos.nombre,
         apellido: datos.apellido,
-        correo: datos.correo,       // columna `correo` en tabla aliado
+        correo: datos.correo,
         telefono: datos.telefono,
+        codigo_aliado: codigoAliado,
       })
 
-    // Si el insert falla (ej. violación de FK, constraint único, RLS bloqueando)
-    // retornamos el error de la base de datos.
     if (profileError) {
       return { data: null, error: profileError.message }
     }
 
-    // ── Éxito: ambos pasos completados ─────────────────────────────────────
     return { data: null, error: null }
 
   } catch (err) {
-    // Captura errores de red u otros imprevistos que no son AuthError ni PostgrestError
     const message = err instanceof Error ? err.message : 'Error inesperado al registrar.'
     return { data: null, error: message }
   }

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   listarAliadosAdmin,
+  listarGremios,
   toggleEstadoAliado,
   updateAliadoDatos,
   type AliadoAdmin,
+  type Gremio,
 } from '../../../services/aliado.service'
 
 const GENEROS = ['Masculino', 'Femenino']
@@ -22,6 +24,7 @@ const labelStyle: React.CSSProperties = {
 type FormData = {
   nombre: string; apellido: string; documento: string; fecha_nacimiento: string
   telefono: string; ciudad: string; genero: string; dirrecion: string; barrio: string
+  gremio_id: string; subgremio_id: string
 }
 
 function toForm(a: AliadoAdmin): FormData {
@@ -35,14 +38,18 @@ function toForm(a: AliadoAdmin): FormData {
     genero: a.genero ?? '',
     dirrecion: a.dirrecion ?? '',
     barrio: a.barrio ?? '',
+    gremio_id: a.gremio_id ? String(a.gremio_id) : '',
+    subgremio_id: a.subgremio_id ? String(a.subgremio_id) : '',
   }
 }
 
 export default function AliadosAdminList() {
   const [aliados, setAliados] = useState<AliadoAdmin[]>([])
+  const [gremios, setGremios] = useState<Gremio[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [sinGremio, setSinGremio] = useState(false)
   const [selected, setSelected] = useState<AliadoAdmin | null>(null)
   const [editando, setEditando] = useState(false)
   const [form, setForm] = useState<FormData | null>(null)
@@ -54,9 +61,10 @@ export default function AliadosAdminList() {
 
   async function cargar() {
     setLoading(true)
-    const { data, error } = await listarAliadosAdmin()
-    if (error) setError(error)
-    else setAliados(data ?? [])
+    const [aliadosRes, gremiosRes] = await Promise.all([listarAliadosAdmin(), listarGremios()])
+    if (aliadosRes.error) setError(aliadosRes.error)
+    else setAliados(aliadosRes.data ?? [])
+    setGremios(gremiosRes.data ?? [])
     setLoading(false)
   }
 
@@ -82,13 +90,19 @@ export default function AliadosAdminList() {
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
     const { name, value } = e.target
-    setForm(prev => prev ? { ...prev, [name]: value } : prev)
+    setForm(prev => {
+      if (!prev) return prev
+      if (name === 'gremio_id') return { ...prev, gremio_id: value, subgremio_id: '' }
+      return { ...prev, [name]: value }
+    })
   }
 
   async function handleSave() {
     if (!selected || !form) return
     setSaving(true)
     setSaveError(null)
+    const gremioSeleccionado = gremios.find(g => g.id === Number(form.gremio_id))
+    const subgremioSeleccionado = gremioSeleccionado?.subgremios.find(s => s.id === Number(form.subgremio_id))
     const payload = {
       nombre: form.nombre,
       apellido: form.apellido || undefined,
@@ -99,12 +113,18 @@ export default function AliadosAdminList() {
       genero: (form.genero || undefined) as any,
       dirrecion: form.dirrecion || undefined,
       barrio: form.barrio || undefined,
+      gremio_id: form.gremio_id ? Number(form.gremio_id) : null,
+      subgremio_id: form.subgremio_id ? Number(form.subgremio_id) : null,
     }
-    const { error } = await updateAliadoDatos(selected.id, payload)
+    const { error } = await updateAliadoDatos(selected.id, payload as any)
     setSaving(false)
     if (error) { setSaveError(error); return }
 
-    const updated = { ...selected, ...payload }
+    const updated = {
+      ...selected, ...payload,
+      nombre_gremio: gremioSeleccionado?.nombre_gremio,
+      nombre_subgremio: subgremioSeleccionado?.nombre_subgremio,
+    }
     setAliados(prev => prev.map(a => a.id === selected.id ? updated : a))
     setSelected(updated)
     setEditando(false)
@@ -131,13 +151,14 @@ export default function AliadosAdminList() {
 
   const filtrados = aliados.filter(a => {
     const q = search.toLowerCase()
-    return (
+    const matchSearch =
       a.nombre?.toLowerCase().includes(q) ||
       a.apellido?.toLowerCase().includes(q) ||
       a.correo?.toLowerCase().includes(q) ||
       a.codigo_aliado?.toLowerCase().includes(q) ||
       a.ciudad?.toLowerCase().includes(q)
-    )
+    const matchSinGremio = !sinGremio || !a.gremio_id
+    return matchSearch && matchSinGremio
   })
 
   const thStyle = {
@@ -162,18 +183,32 @@ export default function AliadosAdminList() {
           </div>
         )}
 
-        <input
-          type="text"
-          placeholder="Buscar por nombre, correo, código o ciudad..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          style={{
-            width: '100%', maxWidth: '400px', background: '#111218',
-            border: '1px solid #2e3040', borderRadius: '8px',
-            padding: '10px 14px', fontSize: '14px', color: '#f3f4f6',
-            outline: 'none', marginBottom: '16px', boxSizing: 'border-box' as const,
-          }}
-        />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
+          <input
+            type="text"
+            placeholder="Buscar por nombre, correo, código o ciudad..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{
+              flex: '1 1 280px', maxWidth: '400px', background: '#111218',
+              border: '1px solid #2e3040', borderRadius: '8px',
+              padding: '10px 14px', fontSize: '14px', color: '#f3f4f6',
+              outline: 'none', boxSizing: 'border-box' as const,
+            }}
+          />
+          <button
+            onClick={() => setSinGremio(v => !v)}
+            style={{
+              padding: '9px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 600,
+              cursor: 'pointer', whiteSpace: 'nowrap',
+              background: sinGremio ? 'rgba(251,191,36,0.15)' : '#1a1c25',
+              border: sinGremio ? '1px solid rgba(251,191,36,0.5)' : '1px solid #2e3040',
+              color: sinGremio ? '#fbbf24' : '#9ca3af',
+            }}
+          >
+            {sinGremio ? 'Sin gremio ✕' : 'Sin gremio asignado'}
+          </button>
+        </div>
 
         {loading ? (
           <p style={{ color: '#6b7280' }}>Cargando...</p>
@@ -298,6 +333,8 @@ export default function AliadosAdminList() {
                   { label: 'Barrio',           value: selected.barrio },
                   { label: 'Dirección',        value: selected.dirrecion },
                   { label: 'Fecha registro',   value: selected.fecha_creacion },
+                  { label: 'Gremio',           value: selected.nombre_gremio },
+                  { label: 'Subgremio',        value: selected.nombre_subgremio },
                 ].map(({ label, value }) => (
                   <div key={label}>
                     <span style={{ fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</span>
@@ -353,6 +390,30 @@ export default function AliadosAdminList() {
                   <label style={labelStyle}>Dirección</label>
                   <input type="text" name="dirrecion" value={form.dirrecion} onChange={handleChange} style={inputStyle} />
                 </div>
+                <div>
+                  <label style={labelStyle}>Gremio</label>
+                  <select name="gremio_id" value={form.gremio_id} onChange={handleChange} style={inputStyle}>
+                    <option value="">Sin gremio</option>
+                    {gremios.map(g => (
+                      <option key={g.id} value={g.id}>{g.nombre_gremio}</option>
+                    ))}
+                  </select>
+                </div>
+                {(() => {
+                  const subgremios = gremios.find(g => g.id === Number(form.gremio_id))?.subgremios ?? []
+                  if (subgremios.length === 0) return null
+                  return (
+                    <div>
+                      <label style={labelStyle}>Subgremio</label>
+                      <select name="subgremio_id" value={form.subgremio_id} onChange={handleChange} style={inputStyle}>
+                        <option value="">Sin subgremio</option>
+                        {subgremios.map(s => (
+                          <option key={s.id} value={s.id}>{s.nombre_subgremio}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )
+                })()}
 
                 {saveError && <p style={{ color: '#f87171', fontSize: '13px', margin: 0 }}>{saveError}</p>}
               </div>

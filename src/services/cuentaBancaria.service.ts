@@ -32,9 +32,14 @@ export async function upsertCuentaBancaria(payload: CuentaBancaria): Promise<Api
 
   if (existing?.id) {
     const { id: _, aliado_id: __, ...fields } = payload
+    const sanitized = {
+      ...fields,
+      tipos_cuenta: fields.tipos_cuenta ?? null,
+      banco_cuenta: fields.banco_cuenta || null,
+    }
     const { data, error } = await supabase
       .from('aliado_cuenta_bancaria')
-      .update(fields)
+      .update(sanitized)
       .eq('id', existing.id)
       .select()
       .single()

@@ -13,7 +13,9 @@ export interface AliadoPerfil {
 
 export interface AliadoDatos {
   nombre: string
+  segundo_nombre?: string
   apellido?: string
+  segundo_apellido?: string
   documento?: number
   fecha_nacimiento?: string
   telefono?: string
@@ -26,7 +28,7 @@ export interface AliadoDatos {
 export async function getAliadoDatos(authUserId: string): Promise<ApiResponse<AliadoDatos & { id: number; correo?: string }>> {
   const { data, error } = await supabase
     .from('aliado')
-    .select('id, nombre, apellido, correo, documento, fecha_nacimiento, telefono, ciudad, genero, dirrecion, barrio')
+    .select('id, nombre, segundo_nombre, apellido, segundo_apellido, correo, documento, fecha_nacimiento, telefono, ciudad, genero, dirrecion, barrio')
     .eq('auth_user_id', authUserId)
     .single()
   return { data: data ?? null, error: error?.message ?? null }
@@ -56,6 +58,31 @@ export interface MesData {
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
+export interface Subgremio {
+  id: number
+  nombre_subgremio: string
+  gremio_id: number
+}
+
+export interface Gremio {
+  id: number
+  nombre_gremio: string
+  subgremios: Subgremio[]
+}
+
+export async function listarGremios(): Promise<ApiResponse<Gremio[]>> {
+  const { data, error } = await supabase
+    .from('gremio')
+    .select('id, nombre_gremio, subgremio(id, nombre_subgremio, gremio_id)')
+    .order('nombre_gremio', { ascending: true })
+  if (error) return { data: null, error: error.message }
+  const gremios = (data ?? []).map((g: any) => ({
+    ...g,
+    subgremios: g.subgremio ?? [],
+  }))
+  return { data: gremios, error: null }
+}
+
 export interface AliadoAdmin {
   id: number
   nombre: string
@@ -72,14 +99,29 @@ export interface AliadoAdmin {
   fecha_creacion?: string
   codigo_aliado?: string
   gremio_id?: number
+  subgremio_id?: number
+  nombre_gremio?: string
+  nombre_subgremio?: string
 }
 
 export async function listarAliadosAdmin(): Promise<ApiResponse<AliadoAdmin[]>> {
   const { data, error } = await supabase
     .from('aliado')
-    .select('id, nombre, apellido, correo, documento, telefono, ciudad, genero, dirrecion, barrio, fecha_nacimiento, estado_aliado, fecha_creacion, codigo_aliado, gremio_id')
+    .select(`
+      id, nombre, apellido, correo, documento, telefono, ciudad, genero,
+      dirrecion, barrio, fecha_nacimiento, estado_aliado, fecha_creacion,
+      codigo_aliado, gremio_id, subgremio_id,
+      gremio(nombre_gremio),
+      subgremio(nombre_subgremio)
+    `)
     .order('fecha_creacion', { ascending: false })
-  return { data: data ?? null, error: error?.message ?? null }
+  if (error) return { data: null, error: error.message }
+  const aliados = (data ?? []).map((a: any) => ({
+    ...a,
+    nombre_gremio: a.gremio?.nombre_gremio ?? undefined,
+    nombre_subgremio: a.subgremio?.nombre_subgremio ?? undefined,
+  }))
+  return { data: aliados, error: null }
 }
 
 export async function toggleEstadoAliado(id: number, estado: boolean): Promise<ApiResponse<null>> {
@@ -116,6 +158,29 @@ export async function getAliadoStats(aliadoId: number, codigoAliado: string): Pr
     gananciaMes: comisionMesRes.data?.ganancia_mes ?? 0,
     gananciaTotal,
   }
+}
+
+export interface RankingRow {
+  puesto: number
+  aliado_id: number
+  nombre: string
+  apellido: string | null
+  ganancia_mes: number
+}
+
+export async function getRankingMensual(mes: number, anio: number): Promise<RankingRow[]> {
+  const { data, error } = await supabase.rpc('get_ranking_mensual', {
+    p_mes: mes,
+    p_anio: anio,
+  })
+  if (error || !data) return []
+  return (data as any[]).map(r => ({
+    puesto: Number(r.puesto),
+    aliado_id: Number(r.aliado_id),
+    nombre: r.nombre,
+    apellido: r.apellido ?? null,
+    ganancia_mes: r.ganancia_mes,
+  }))
 }
 
 export async function getUltimos5Meses(aliadoId: number, codigoAliado: string): Promise<MesData[]> {

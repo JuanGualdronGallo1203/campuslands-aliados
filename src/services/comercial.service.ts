@@ -4,6 +4,7 @@ import type { ApiResponse } from '../types'
 export type Trazabilidad = 'En proceso' | 'Agendado' | 'Sandbox' | 'Activo'
 export type JornadaInteres = 'Diurna Presencial' | 'Nocturna Presencial' | 'Nocturna Virtual'
 export type Interes = 'Interesado' | 'No interesado' | 'Indeciso'
+export type Prioridad = 'Baja' | 'Media' | 'Alta' | 'VIP'
 
 export interface ComercialPerfil {
   id: number
@@ -17,26 +18,31 @@ export interface LeadComercial {
   fecha_creacion: string
   referido_id: number
   nombre: string
+  segundo_nombre?: string
   apellido?: string
+  segund_apellido?: string
   telefono?: string
-  fecha_nacimiento?: string
+  edad?: number
   interes?: Interes
   trazabilidad?: Trazabilidad
   jornada_interes?: JornadaInteres
-  comentarios?: string
   seguimiento: boolean
+  codigo_aliado?: string
+  contactado: boolean
+  comentarios?: string
+  prioridad?: Prioridad
 }
 
 export interface LeadFormData {
   nombre: string
   apellido: string
   telefono: string
-  fecha_nacimiento?: string
+  edad?: number
   interes?: Interes
   trazabilidad?: Trazabilidad
   jornada_interes?: JornadaInteres
-  comentarios?: string
   seguimiento: boolean
+  prioridad?: Prioridad
 }
 
 export async function getComercialPerfil(authUserId: string): Promise<ApiResponse<ComercialPerfil>> {
@@ -55,9 +61,9 @@ export async function listarLeadsComercial(comercialId: number): Promise<ApiResp
       id,
       fecha_creacion,
       referido (
-        id, nombre, apellido, telefono,
-        fecha_nacimiento, interes, trazabilidad,
-        jornada_interes, comentarios, seguimiento
+        id, nombre, segundo_nombre, apellido, segund_apellido,
+        telefono, edad, interes, trazabilidad,
+        jornada_interes, seguimiento, codigo_aliado, comentarios, contactado, prioridad
       )
     `)
     .eq('comercial_id', comercialId)
@@ -69,33 +75,36 @@ export async function listarLeadsComercial(comercialId: number): Promise<ApiResp
     lead_id: row.id,
     fecha_creacion: row.fecha_creacion,
     referido_id: row.referido.id,
+    contactado: row.referido.contactado ?? false,
+    prioridad: row.referido.prioridad ?? undefined,
     nombre: row.referido.nombre,
+    segundo_nombre: row.referido.segundo_nombre,
     apellido: row.referido.apellido,
+    segund_apellido: row.referido.segund_apellido,
     telefono: row.referido.telefono,
-    fecha_nacimiento: row.referido.fecha_nacimiento,
+    edad: row.referido.edad,
     interes: row.referido.interes,
     trazabilidad: row.referido.trazabilidad,
     jornada_interes: row.referido.jornada_interes,
+    seguimiento: row.referido.seguimiento ?? false,
+    codigo_aliado: row.referido.codigo_aliado,
     comentarios: row.referido.comentarios,
-    seguimiento: row.referido.seguimiento ?? true,
   }))
 
   return { data: leads, error: null }
 }
 
 export async function crearLead(comercialId: number, datos: LeadFormData): Promise<ApiResponse<null>> {
-  // 1. Insertar referido
   const { data: referido, error: refError } = await supabase
     .from('referido')
     .insert({
       nombre: datos.nombre,
       apellido: datos.apellido || null,
       telefono: datos.telefono,
-      fecha_nacimiento: datos.fecha_nacimiento || null,
+      edad: datos.edad ?? null,
       interes: datos.interes || null,
       trazabilidad: datos.trazabilidad || null,
       jornada_interes: datos.jornada_interes || null,
-      comentarios: datos.comentarios || null,
       seguimiento: datos.seguimiento,
     })
     .select('id')
@@ -103,7 +112,6 @@ export async function crearLead(comercialId: number, datos: LeadFormData): Promi
 
   if (refError) return { data: null, error: refError.message }
 
-  // 2. Insertar lead vinculando referido + comercial
   const { error: leadError } = await supabase
     .from('leads')
     .insert({ referido_id: referido.id, comercial_id: comercialId })
@@ -121,12 +129,12 @@ export async function actualizarLead(
       nombre: datos.nombre || undefined,
       apellido: datos.apellido || null,
       telefono: datos.telefono || null,
-      fecha_nacimiento: datos.fecha_nacimiento || null,
+      edad: datos.edad ?? null,
       interes: datos.interes || null,
       trazabilidad: datos.trazabilidad || null,
       jornada_interes: datos.jornada_interes || null,
-      comentarios: datos.comentarios || null,
       seguimiento: datos.seguimiento,
+      prioridad: datos.prioridad || null,
     })
     .eq('id', referidoId)
 
@@ -137,6 +145,22 @@ export async function toggleSeguimientoLead(referidoId: number, seguimiento: boo
   const { error } = await supabase
     .from('referido')
     .update({ seguimiento })
+    .eq('id', referidoId)
+  return { data: null, error: error?.message ?? null }
+}
+
+export async function toggleContactadoLead(referidoId: number, contactado: boolean): Promise<ApiResponse<null>> {
+  const { error } = await supabase
+    .from('referido')
+    .update({ contactado })
+    .eq('id', referidoId)
+  return { data: null, error: error?.message ?? null }
+}
+
+export async function actualizarComentarioComercial(referidoId: number, comentario: string): Promise<ApiResponse<null>> {
+  const { error } = await supabase
+    .from('referido')
+    .update({ comentarios: comentario || null })
     .eq('id', referidoId)
   return { data: null, error: error?.message ?? null }
 }

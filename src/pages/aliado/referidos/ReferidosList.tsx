@@ -4,7 +4,6 @@ import { getAliadoPerfil } from '../../../services/aliado.service'
 import {
   listarReferidos,
   crearReferido,
-  toggleSeguimiento,
   actualizarComentario,
   type Referido,
   type ReferidoFormData,
@@ -13,18 +12,8 @@ import {
 const PAGE_SIZE = 50
 
 const initialForm: ReferidoFormData = {
-  nombre: '', apellido: '', telefono: '',
-  fecha_nacimiento: '', interes: '', trazabilidad: '', jornada_interes: '', comentarios: '',
-}
-
-function calcularEdad(fechaNacimiento?: string): string {
-  if (!fechaNacimiento) return '—'
-  const hoy = new Date()
-  const nac = new Date(fechaNacimiento)
-  const edad = hoy.getFullYear() - nac.getFullYear()
-  const cumpleEsteAnio = hoy.getMonth() > nac.getMonth() ||
-    (hoy.getMonth() === nac.getMonth() && hoy.getDate() >= nac.getDate())
-  return `${cumpleEsteAnio ? edad : edad - 1} años`
+  nombre: '', segundo_nombre: '', apellido: '', segund_apellido: '',
+  telefono: '', edad: undefined, interes: '', trazabilidad: '', jornada_interes: '', comentarios: '',
 }
 
 export default function ReferidosList() {
@@ -78,11 +67,6 @@ export default function ReferidosList() {
     cargar()
   }
 
-  async function handleToggleSeguimiento(r: Referido) {
-    await toggleSeguimiento(r.id, !r.seguimiento)
-    setReferidos(prev => prev.map(x => x.id === r.id ? { ...x, seguimiento: !x.seguimiento } : x))
-  }
-
   async function handleGuardarComentario(id: number) {
     await actualizarComentario(id, comentarioTemp)
     setReferidos(prev => prev.map(x => x.id === id ? { ...x, comentarios: comentarioTemp } : x))
@@ -103,6 +87,16 @@ export default function ReferidosList() {
           <h1>Mis referidos</h1>
           <p>{total} referido{total !== 1 ? 's' : ''} en total</p>
         </div>
+        <button
+          onClick={() => setShowModal(true)}
+          style={{
+            padding: '9px 18px', background: 'linear-gradient(135deg, #6366f1, #7c3aed)',
+            border: 'none', borderRadius: '8px', color: '#fff', fontSize: '14px',
+            fontWeight: 500, cursor: 'pointer',
+          }}
+        >
+          + Agregar referido
+        </button>
       </div>
 
       <div className="admin-content">
@@ -131,7 +125,7 @@ export default function ReferidosList() {
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #1e2030' }}>
-                    {['Nombre', 'Edad', 'Interés', 'Trazabilidad', 'Jornada', 'Seguimiento', 'Comentarios'].map(h => (
+                    {['Nombre', 'Edad', 'Interés', 'Trazabilidad', 'Jornada', 'Comentarios'].map(h => (
                       <th key={h} style={{ padding: '13px 14px', textAlign: 'left', fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
@@ -140,27 +134,14 @@ export default function ReferidosList() {
                   {referidos.map(r => (
                     <tr key={r.id} style={{ borderBottom: '1px solid #1e2030' }}>
                       <td style={{ padding: '13px 14px', color: '#f3f4f6', fontSize: '14px', fontWeight: 500, whiteSpace: 'nowrap' }}>
-                        {r.nombre} {r.apellido}
+                        {[r.nombre, r.segundo_nombre, r.apellido, r.segund_apellido].filter(Boolean).join(' ')}
                       </td>
                       <td style={{ padding: '13px 14px', color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
-                        {calcularEdad(r.fecha_nacimiento)}
+                        {r.edad != null ? `${r.edad} años` : '—'}
                       </td>
                       <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.interes ?? '—'}</td>
                       <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.trazabilidad ?? '—'}</td>
                       <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.jornada_interes ?? '—'}</td>
-                      <td style={{ padding: '13px 14px' }}>
-                        <button
-                          onClick={() => handleToggleSeguimiento(r)}
-                          style={{
-                            padding: '4px 12px', borderRadius: '20px', border: 'none',
-                            fontSize: '12px', fontWeight: 600, cursor: 'pointer',
-                            background: r.seguimiento ? 'rgba(16,185,129,0.15)' : 'rgba(107,114,128,0.15)',
-                            color: r.seguimiento ? '#6ee7b7' : '#9ca3af',
-                          }}
-                        >
-                          {r.seguimiento ? 'Sí' : 'No'}
-                        </button>
-                      </td>
                       <td style={{ padding: '13px 14px', minWidth: '180px' }}>
                         {editingComentario === r.id ? (
                           <div style={{ display: 'flex', gap: '6px' }}>
@@ -227,44 +208,78 @@ export default function ReferidosList() {
             <form onSubmit={handleCrear} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {/* Campos obligatorios */}
               <p style={{ color: '#6366f1', fontSize: '12px', fontWeight: 600, margin: '0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Datos obligatorios</p>
-              {[
-                { name: 'nombre', label: 'Nombre', type: 'text', required: true },
-                { name: 'apellido', label: 'Apellido', type: 'text', required: true },
-                { name: 'telefono', label: 'Teléfono', type: 'text', required: true },
-              ].map(f => (
-                <div key={f.name}>
-                  <label style={labelStyle}>{f.label}</label>
-                  <input
-                    name={f.name}
-                    type={f.type}
-                    value={form[f.name as keyof ReferidoFormData] ?? ''}
-                    onChange={e => setForm(prev => ({ ...prev, [f.name]: e.target.value }))}
-                    required={f.required}
-                    style={inputStyle}
-                  />
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={labelStyle}>Primer nombre <span style={{ color: '#f87171' }}>*</span></label>
+                  <input name="nombre" type="text" required value={form.nombre} onChange={e => setForm(prev => ({ ...prev, nombre: e.target.value }))} style={inputStyle} placeholder="Primer nombre" />
                 </div>
-              ))}
+                <div>
+                  <label style={labelStyle}>Segundo nombre</label>
+                  <input name="segundo_nombre" type="text" value={form.segundo_nombre ?? ''} onChange={e => setForm(prev => ({ ...prev, segundo_nombre: e.target.value }))} style={inputStyle} placeholder="Segundo nombre" />
+                </div>
+                <div>
+                  <label style={labelStyle}>Primer apellido <span style={{ color: '#f87171' }}>*</span></label>
+                  <input name="apellido" type="text" required value={form.apellido} onChange={e => setForm(prev => ({ ...prev, apellido: e.target.value }))} style={inputStyle} placeholder="Primer apellido" />
+                </div>
+                <div>
+                  <label style={labelStyle}>Segundo apellido</label>
+                  <input name="segund_apellido" type="text" value={form.segund_apellido ?? ''} onChange={e => setForm(prev => ({ ...prev, segund_apellido: e.target.value }))} style={inputStyle} placeholder="Segundo apellido" />
+                </div>
+              </div>
+
+              <div>
+                <label style={labelStyle}>Teléfono <span style={{ color: '#f87171' }}>*</span></label>
+                <input name="telefono" type="text" required value={form.telefono} onChange={e => setForm(prev => ({ ...prev, telefono: e.target.value }))} style={inputStyle} />
+              </div>
 
               {/* Campos opcionales */}
               <p style={{ color: '#4b5163', fontSize: '12px', fontWeight: 600, margin: '4px 0 0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Opcional</p>
-              {[
-                { name: 'fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date' },
-                { name: 'interes', label: 'Interés', type: 'text' },
-                { name: 'trazabilidad', label: 'Trazabilidad', type: 'text' },
-                { name: 'jornada_interes', label: 'Jornada de interés', type: 'text' },
-                { name: 'comentarios', label: 'Comentarios', type: 'text' },
-              ].map(f => (
-                <div key={f.name}>
-                  <label style={labelStyle}>{f.label}</label>
-                  <input
-                    name={f.name}
-                    type={f.type}
-                    value={form[f.name as keyof ReferidoFormData] ?? ''}
-                    onChange={e => setForm(prev => ({ ...prev, [f.name]: e.target.value }))}
-                    style={inputStyle}
-                  />
-                </div>
-              ))}
+              <div>
+                <label style={labelStyle}>Edad</label>
+                <input
+                  name="edad"
+                  type="number"
+                  min={0}
+                  max={120}
+                  value={form.edad ?? ''}
+                  onChange={e => setForm(prev => ({ ...prev, edad: e.target.value ? Number(e.target.value) : undefined }))}
+                  style={inputStyle}
+                  placeholder="Años"
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Interés</label>
+                <select value={form.interes ?? ''} onChange={e => setForm(prev => ({ ...prev, interes: e.target.value }))} style={inputStyle}>
+                  <option value="">Seleccionar...</option>
+                  <option value="Interesado">Interesado</option>
+                  <option value="No interesado">No interesado</option>
+                  <option value="Indeciso">Indeciso</option>
+                </select>
+              </div>
+              <div>
+                <label style={labelStyle}>Trazabilidad</label>
+                <select value={form.trazabilidad ?? ''} onChange={e => setForm(prev => ({ ...prev, trazabilidad: e.target.value }))} style={inputStyle}>
+                  <option value="">Seleccionar...</option>
+                  <option value="En proceso">En proceso</option>
+                  <option value="Agendado">Agendado</option>
+                  <option value="Sandbox">Sandbox</option>
+                  <option value="Activo">Activo</option>
+                </select>
+              </div>
+              <div>
+                <label style={labelStyle}>Jornada de interés</label>
+                <select value={form.jornada_interes ?? ''} onChange={e => setForm(prev => ({ ...prev, jornada_interes: e.target.value }))} style={inputStyle}>
+                  <option value="">Seleccionar...</option>
+                  <option value="Diurna Presencial">Diurna Presencial</option>
+                  <option value="Nocturna Presencial">Nocturna Presencial</option>
+                  <option value="Nocturna Virtual">Nocturna Virtual</option>
+                </select>
+              </div>
+              <div>
+                <label style={labelStyle}>Comentarios</label>
+                <input name="comentarios" type="text" value={form.comentarios ?? ''} onChange={e => setForm(prev => ({ ...prev, comentarios: e.target.value }))} style={inputStyle} />
+              </div>
 
               <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
                 <button type="button" onClick={() => { setShowModal(false); setForm(initialForm) }}

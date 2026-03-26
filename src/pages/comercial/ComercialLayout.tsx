@@ -1,26 +1,16 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { ROUTES } from '../../constants/routes'
 import '../aliado/AliadoLayout.css'
 
-const navItems = [
-  {
-    to: ROUTES.COMERCIAL_LEADS,
-    label: 'Leads',
-    end: false,
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-      </svg>
-    ),
-  },
-]
-
 export default function ComercialLayout() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+
+  const enLeads = location.pathname.startsWith('/comercial/leads')
 
   async function handleLogout() {
     await signOut()
@@ -31,10 +21,9 @@ export default function ComercialLayout() {
 
   return (
     <div className="admin-shell">
-      {/* ── Overlay mobile ── */}
-      <div 
-        className={`admin-overlay ${isSidebarOpen ? 'open' : ''}`} 
-        onClick={() => setIsSidebarOpen(false)} 
+      <div
+        className={`admin-overlay ${isSidebarOpen ? 'open' : ''}`}
+        onClick={() => setIsSidebarOpen(false)}
       />
 
       <aside className={`admin-aside ${isSidebarOpen ? 'open' : ''}`}>
@@ -45,18 +34,69 @@ export default function ComercialLayout() {
 
         <nav className="admin-nav">
           <span className="admin-nav-section">Menú</span>
-          {navItems.map(item => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) => `admin-nav-item${isActive ? ' active' : ''}`}
-              onClick={() => setIsSidebarOpen(false)}
+
+          {/* ── Leads (con submenú) ── */}
+          <NavLink
+            to={ROUTES.COMERCIAL_LEADS}
+            end
+            className={({ isActive }) => `admin-nav-item${isActive ? ' active' : ''}`}
+            onClick={() => setIsSidebarOpen(false)}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            Leads
+            <svg
+              width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+              style={{ marginLeft: 'auto', transform: enLeads ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}
             >
-              {item.icon}
-              {item.label}
-            </NavLink>
-          ))}
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </NavLink>
+
+          {/* Submenú — visible cuando estamos en cualquier ruta /comercial/leads* */}
+          {enLeads && (
+            <div style={{ paddingLeft: '12px' }}>
+              <NavLink
+                to={ROUTES.COMERCIAL_LEADS_CONTACTADOS}
+                className={({ isActive }) => `admin-nav-item${isActive ? ' active' : ''}`}
+                onClick={() => setIsSidebarOpen(false)}
+                style={{ fontSize: '13px' }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+                Contactados
+              </NavLink>
+              <NavLink
+                to={ROUTES.COMERCIAL_LEADS_NO_CONTACTADOS}
+                className={({ isActive }) => `admin-nav-item${isActive ? ' active' : ''}`}
+                onClick={() => setIsSidebarOpen(false)}
+                style={{ fontSize: '13px' }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="15" y1="9" x2="9" y2="15"/>
+                  <line x1="9" y1="9" x2="15" y2="15"/>
+                </svg>
+                No contactados
+              </NavLink>
+            </div>
+          )}
+
+          {/* ── Seguimiento ── */}
+          <NavLink
+            to={ROUTES.COMERCIAL_SEGUIMIENTO}
+            className={({ isActive }) => `admin-nav-item${isActive ? ' active' : ''}`}
+            onClick={() => setIsSidebarOpen(false)}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+              <polyline points="17 6 23 6 23 12"/>
+            </svg>
+            Seguimiento
+          </NavLink>
         </nav>
 
         <div className="admin-aside-footer">
@@ -72,15 +112,15 @@ export default function ComercialLayout() {
 
       <main className="admin-main">
         <div className="admin-mobile-header">
-          <button 
-            className="admin-mobile-menu-btn" 
+          <button
+            className="admin-mobile-menu-btn"
             onClick={() => setIsSidebarOpen(true)}
             aria-label="Menu"
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="3" y1="12" x2="21" y2="12"></line>
-              <line x1="3" y1="6" x2="21" y2="6"></line>
-              <line x1="3" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
             </svg>
           </button>
           <span className="admin-mobile-brand">Portal Comercial</span>
