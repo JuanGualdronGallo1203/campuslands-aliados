@@ -1,34 +1,60 @@
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { useAliados } from '../../hooks/useAliados'
-import Card from '../../components/ui/Card'
-import LoadingSpinner from '../../components/ui/LoadingSpinner'
+import { ROUTES } from '../../constants/routes'
 
 export default function Dashboard() {
-  const { user } = useAuth()
-  const { aliados, loading } = useAliados()
+  const { user, signOut } = useAuth()
+  const navigate = useNavigate()
 
-  const activos = aliados.filter(a => a.estado === 'activo').length
-  const pendientes = aliados.filter(a => a.estado === 'pendiente').length
+  async function handleLogout() {
+    await signOut()
+    navigate(ROUTES.LOGIN)
+  }
 
   return (
-    <div className="dashboard-page">
-      <h1>Bienvenido, {user?.nombre ?? user?.email}</h1>
-
-      {loading ? (
-        <LoadingSpinner />
-      ) : (
-        <div className="dashboard-stats">
-          <Card title="Total Aliados">
-            <p className="stat-number">{aliados.length}</p>
-          </Card>
-          <Card title="Activos">
-            <p className="stat-number">{activos}</p>
-          </Card>
-          <Card title="Pendientes">
-            <p className="stat-number">{pendientes}</p>
-          </Card>
-        </div>
-      )}
+    <div style={{
+      minHeight: '100vh',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '16px',
+      background: '#0d0e14',
+      color: '#f3f4f6',
+      fontFamily: 'system-ui, sans-serif',
+    }}>
+      <div style={{
+        background: '#1a1c25',
+        borderRadius: '16px',
+        padding: '48px 56px',
+        textAlign: 'center',
+        boxShadow: '0 24px 48px rgba(0,0,0,0.4)',
+      }}>
+        <div style={{ fontSize: '48px', marginBottom: '16px' }}>✅</div>
+        <h2 style={{ color: '#fff', margin: '0 0 8px', fontSize: '24px' }}>
+          ¡Conexión exitosa!
+        </h2>
+        <p style={{ color: '#9ca3af', margin: '0 0 4px', fontSize: '15px' }}>
+          Supabase Auth funcionando correctamente.
+        </p>
+        <p style={{ color: '#6b7280', margin: '0 0 32px', fontSize: '13px' }}>
+          Sesión activa: <strong style={{ color: '#818cf8' }}>{user?.email}</strong>
+        </p>
+        <button
+          onClick={handleLogout}
+          style={{
+            padding: '10px 28px',
+            background: 'transparent',
+            border: '1px solid #374151',
+            borderRadius: '8px',
+            color: '#9ca3af',
+            fontSize: '14px',
+            cursor: 'pointer',
+          }}
+        >
+          Cerrar sesión
+        </button>
+      </div>
     </div>
   )
 }

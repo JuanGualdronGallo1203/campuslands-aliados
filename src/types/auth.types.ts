@@ -19,3 +19,12 @@ export interface LoginCredentials {
 export interface RegisterCredentials extends LoginCredentials {
   nombre: string
 }
+
+// Datos del formulario de registro para el rol Aliado
+export interface AliadoRegisterCredentials {
+  correo: string
+  password: string
+  nombre: string
+  apellido: string
+  telefono?: string
+}

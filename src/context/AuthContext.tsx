@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import type { AuthState } from '../types'
 
 interface AuthContextValue extends AuthState {
-  signIn: (email: string, password: string) => Promise<void>
+  signIn: (email: string, password: string) => Promise<{ error: string | null; userId: string | null }>
   signOut: () => Promise<void>
 }
 
@@ -40,10 +40,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe()
   }, [])
 
-  async function signIn(email: string, password: string) {
+  async function signIn(email: string, password: string): Promise<{ error: string | null; userId: string | null }> {
     setState(prev => ({ ...prev, loading: true, error: null }))
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     setState(prev => ({ ...prev, loading: false, error: error?.message ?? null }))
+    return { error: error?.message ?? null, userId: data.user?.id ?? null }
   }
 
   async function signOut() {

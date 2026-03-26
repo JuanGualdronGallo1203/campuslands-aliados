@@ -1,11 +1,29 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import Layout from './components/layout/Layout'
-import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
 import Dashboard from './pages/dashboard/Dashboard'
+import AdminLayout from './pages/admin/AdminLayout'
+import AdminDashboard from './pages/admin/AdminDashboard'
+import ComercialList from './pages/admin/comerciales/ComercialList'
+import ComercialCreate from './pages/admin/comerciales/ComercialCreate'
+import ComercialEdit from './pages/admin/comerciales/ComercialEdit'
+import LeadsList from './pages/admin/leads/LeadsList'
+import Informes from './pages/admin/informes/Informes'
+import ComercialLayout from './pages/comercial/ComercialLayout'
+import ComercialLeads from './pages/comercial/leads/ComercialLeads'
+import ComercialSeguimiento from './pages/comercial/seguimiento/ComercialSeguimiento'
+import AliadoLayout from './pages/aliado/AliadoLayout'
+import AliadoDashboard from './pages/aliado/dashboard/AliadoDashboard'
+import ReferidosList from './pages/aliado/referidos/ReferidosList'
+import DatosBancarios from './pages/aliado/datosBancarios/DatosBancarios'
+import MisDatos from './pages/aliado/misDatos/MisDatos'
+import AliadoRanking from './pages/aliado/ranking/AliadoRanking'
+import AliadosAdminList from './pages/admin/aliados/AliadosAdminList'
+import GremiosList from './pages/admin/gremios/GremiosList'
+import GremioCreate from './pages/admin/gremios/GremioCreate'
 import AliadosList from './pages/aliados/AliadosList'
 import AliadoDetail from './pages/aliados/AliadoDetail'
 import { ROUTES } from './constants/routes'
@@ -15,10 +33,44 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          {/* Rutas full-screen */}
+          <Route path={ROUTES.LOGIN} element={<Login />} />
+          <Route path={ROUTES.REGISTER} element={<Register />} />
+
+          {/* Rutas admin con su propio layout */}
+          <Route path={ROUTES.ADMIN} element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="comerciales" element={<ComercialList />} />
+            <Route path="comerciales/nuevo" element={<ComercialCreate />} />
+            <Route path="comerciales/:id/editar" element={<ComercialEdit />} />
+            <Route path="aliados" element={<AliadosAdminList />} />
+            <Route path="leads" element={<LeadsList />} />
+            <Route path="informes" element={<Informes />} />
+            <Route path="gremios" element={<GremiosList />} />
+            <Route path="gremios/nuevo" element={<GremioCreate />} />
+          </Route>
+
+          {/* Rutas comercial */}
+          <Route path={ROUTES.COMERCIAL_HOME} element={<ComercialLayout />}>
+            <Route index element={<Navigate to={ROUTES.COMERCIAL_LEADS} replace />} />
+            <Route path="leads" element={<ComercialLeads />} />
+            <Route path="leads/contactados" element={<ComercialLeads />} />
+            <Route path="leads/no-contactados" element={<ComercialLeads />} />
+            <Route path="seguimiento" element={<ComercialSeguimiento />} />
+          </Route>
+
+          {/* Rutas aliado */}
+          <Route path={ROUTES.ALIADO_HOME} element={<AliadoLayout />}>
+            <Route path="dashboard" element={<AliadoDashboard />} />
+            <Route path="referidos" element={<ReferidosList />} />
+            <Route path="datos-bancarios" element={<DatosBancarios />} />
+            <Route path="mis-datos" element={<MisDatos />} />
+            <Route path="ranking" element={<AliadoRanking />} />
+          </Route>
+
+          {/* Rutas con Layout general */}
           <Route path={ROUTES.HOME} element={<Layout />}>
-            <Route index element={<Home />} />
-            <Route path={ROUTES.LOGIN} element={<Login />} />
-            <Route path={ROUTES.REGISTER} element={<Register />} />
+            <Route index element={<Navigate to={ROUTES.LOGIN} replace />} />
             <Route path={ROUTES.DASHBOARD} element={<Dashboard />} />
             <Route path={ROUTES.ALIADOS} element={<AliadosList />} />
             <Route path={ROUTES.ALIADO_DETAIL} element={<AliadoDetail />} />

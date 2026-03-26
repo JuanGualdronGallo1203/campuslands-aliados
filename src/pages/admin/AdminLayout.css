@@ -1,0 +1,270 @@
+.admin-shell {
+  display: flex;
+  min-height: 100vh;
+  background: #0d0e14;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+}
+
+/* ── Aside nav ── */
+.admin-aside {
+  width: 240px;
+  height: 100vh;
+  height: 100dvh;
+  background: #111218;
+  border-right: 1px solid #1e2030;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10;
+}
+
+.admin-brand {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid #1e2030;
+}
+
+.admin-brand h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+  letter-spacing: -0.3px;
+}
+
+.admin-brand span {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.admin-nav {
+  flex: 1;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.admin-nav::-webkit-scrollbar {
+  width: 4px;
+}
+.admin-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+.admin-nav::-webkit-scrollbar-thumb {
+  background: #2e3040;
+  border-radius: 4px;
+}
+.admin-nav::-webkit-scrollbar-thumb:hover {
+  background: #4b5163;
+}
+
+.admin-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: #9ca3af;
+  transition: all 0.15s;
+  cursor: pointer;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+}
+
+.admin-nav-item:hover {
+  background: #1a1c25;
+  color: #e5e7eb;
+}
+
+.admin-nav-item.active {
+  background: rgba(99, 102, 241, 0.15);
+  color: #818cf8;
+}
+
+.admin-nav-item svg {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.admin-nav-section {
+  font-size: 11px;
+  font-weight: 600;
+  color: #4b5163;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  padding: 16px 12px 6px;
+}
+
+.admin-aside-footer {
+  padding: 16px;
+  border-top: 1px solid #1e2030;
+}
+
+.admin-user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.admin-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.admin-user-email {
+  font-size: 12px;
+  color: #9ca3af;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-logout-btn {
+  width: 100%;
+  padding: 8px 12px;
+  background: transparent;
+  border: 1px solid #1e2030;
+  border-radius: 8px;
+  color: #6b7280;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: left;
+}
+
+.admin-logout-btn:hover {
+  border-color: #374151;
+  color: #9ca3af;
+}
+
+/* ── Contenido principal ── */
+.admin-main {
+  margin-left: 240px;
+  flex: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-topbar {
+  padding: 20px 32px;
+  border-bottom: 1px solid #1e2030;
+  background: #0d0e14;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-topbar h1 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #fff;
+  margin: 0;
+}
+
+.admin-topbar p {
+  font-size: 13px;
+  color: #6b7280;
+  margin: 0;
+}
+
+.admin-content {
+  padding: 32px;
+  flex: 1;
+}
+
+/* ── Mobile Header y Overlay ── */
+.admin-mobile-header {
+  display: none;
+  background: #111218;
+  padding: 16px 20px;
+  border-bottom: 1px solid #1e2030;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.admin-mobile-menu-btn {
+  background: transparent;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-mobile-brand {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.admin-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 8;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+/* ── Media queries ── */
+@media (max-width: 860px) {
+  .admin-mobile-header {
+    display: flex;
+  }
+
+  .admin-aside {
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 30;
+  }
+
+  .admin-aside.open {
+    transform: translateX(0);
+  }
+
+  .admin-main {
+    margin-left: 0;
+  }
+
+  .admin-overlay.open {
+    display: block;
+    opacity: 1;
+  }
+
+  /* Ajustar topbar y content padding en mobile */
+  .admin-topbar {
+    padding: 20px;
+  }
+
+  .admin-content {
+    padding: 20px;
+  }
+}
