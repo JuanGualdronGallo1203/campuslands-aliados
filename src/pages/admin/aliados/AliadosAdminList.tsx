@@ -120,10 +120,13 @@ export default function AliadosAdminList() {
     setSaving(false)
     if (error) { setSaveError(error); return }
 
-    const updated = {
+    const updated: AliadoAdmin = {
       ...selected, ...payload,
       nombre_gremio: gremioSeleccionado?.nombre_gremio,
       nombre_subgremio: subgremioSeleccionado?.nombre_subgremio,
+      fecha_nacimiento: payload.fecha_nacimiento ?? undefined,
+      gremio_id: payload.gremio_id ?? undefined,
+      subgremio_id: payload.subgremio_id ?? undefined,
     }
     setAliados(prev => prev.map(a => a.id === selected.id ? updated : a))
     setSelected(updated)

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useLeads } from '../leads/useLeads'
 import LeadsTabla from '../leads/LeadsTabla'
 import FiltrosLeads from '../leads/FiltrosLeads'
-import { type Trazabilidad, type Interes } from '../../../services/comercial.service'
+import { type Trazabilidad, type Interes, type Prioridad } from '../../../services/comercial.service'
 
 export default function ComercialSeguimiento() {
   const { leads, loading, error, guardarEdicion, confirmarSeguimiento, toggleContactado, guardarComentario } = useLeads()
@@ -10,6 +10,7 @@ export default function ComercialSeguimiento() {
   const [search, setSearch] = useState('')
   const [filtroTrazabilidad, setFiltroTrazabilidad] = useState<Trazabilidad | null>(null)
   const [filtroInteres, setFiltroInteres] = useState<Interes | null>(null)
+  const [filtroPrioridad, setFiltroPrioridad] = useState<Prioridad | null>(null)
 
   const filtrados = leads.filter(l => {
     if (!l.seguimiento) return false
@@ -40,6 +41,7 @@ export default function ComercialSeguimiento() {
           search={search} onSearch={setSearch}
           filtroTrazabilidad={filtroTrazabilidad} onTrazabilidad={setFiltroTrazabilidad}
           filtroInteres={filtroInteres} onInteres={setFiltroInteres}
+          filtroPrioridad={filtroPrioridad} onPrioridad={setFiltroPrioridad}
         />
 
         {loading ? <p style={{ color: '#6b7280' }}>Cargando...</p> : (

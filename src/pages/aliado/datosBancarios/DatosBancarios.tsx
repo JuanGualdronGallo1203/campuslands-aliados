@@ -212,7 +212,8 @@ export default function DatosBancarios() {
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [editando, setEditando] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [_menuOpen, setMenuOpen] = useState(false)
+
   const [error, setError] = useState<string | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 

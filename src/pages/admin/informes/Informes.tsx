@@ -201,7 +201,7 @@ export default function Informes() {
                       cx="50%"
                       cy="50%"
                       outerRadius={80}
-                      label={({ jornada, percent }) => `${jornada} ${(percent * 100).toFixed(0)}%`}
+                      label={({ jornada, percent }: any) => `${jornada} ${((percent ?? 0) * 100).toFixed(0)}%`}
                       labelLine={false}
                     >
                       {jornada.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}

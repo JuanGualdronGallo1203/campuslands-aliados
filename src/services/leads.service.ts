@@ -23,5 +23,5 @@ export async function listarTodosLosLeads(): Promise<ApiResponse<Lead[]>> {
     `)
     .order('fecha_creacion', { ascending: false })
 
-  return { data: (data as Lead[]) ?? [], error: error?.message ?? null }
+  return { data: (data as unknown as Lead[]) ?? [], error: error?.message ?? null }
 }

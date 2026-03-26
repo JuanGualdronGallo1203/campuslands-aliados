@@ -166,7 +166,7 @@ export default function AliadoRanking() {
         {/* Posiciones 4-10 */}
         {resto.length > 0 && (
           <div style={{ background: '#1a1c25', borderRadius: '12px', padding: '8px' }}>
-            {resto.map((r, i) => (
+            {resto.map((r) => (
               <RankRow key={r.aliado_id} row={r} esYo={r.aliado_id === aliadoId} />
             ))}
           </div>
