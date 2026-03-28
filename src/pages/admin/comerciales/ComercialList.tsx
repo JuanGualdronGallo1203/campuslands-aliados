@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { listarComerciales, toggleActivo } from '../../../services/comerciales.service'
+import { listarComerciales, toggleActivo, eliminarComercial } from '../../../services/comerciales.service'
 import type { Comercial } from '../../../types'
 import { ROUTES } from '../../../constants/routes'
 
@@ -26,6 +26,13 @@ export default function ComercialList() {
     setComerciales(prev =>
       prev.map(c => c.id === comercial.id ? { ...c, activo: !c.activo } : c)
     )
+  }
+
+  async function handleEliminar(comercial: Comercial) {
+    if (!window.confirm(`¿Eliminar a ${comercial.nombre} ${comercial.apellido ?? ''}? Esta acción no se puede deshacer.`)) return
+    const { error } = await eliminarComercial(comercial.id)
+    if (error) { setError(error); return }
+    setComerciales(prev => prev.filter(c => c.id !== comercial.id))
   }
 
   return (
@@ -98,12 +105,18 @@ export default function ComercialList() {
                         {c.activo ? 'Activo' : 'Inactivo'}
                       </button>
                     </td>
-                    <td style={{ padding: '14px 16px' }}>
+                    <td style={{ padding: '14px 16px', display: 'flex', gap: '8px' }}>
                       <button
                         onClick={() => navigate(ROUTES.ADMIN_COMERCIALES_EDITAR.replace(':id', String(c.id)))}
                         style={{ padding: '6px 14px', background: '#232530', border: '1px solid #2e3040', borderRadius: '6px', color: '#9ca3af', fontSize: '13px', cursor: 'pointer' }}
                       >
                         Editar
+                      </button>
+                      <button
+                        onClick={() => handleEliminar(c)}
+                        style={{ padding: '6px 14px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '6px', color: '#fca5a5', fontSize: '13px', cursor: 'pointer' }}
+                      >
+                        Eliminar
                       </button>
                     </td>
                   </tr>

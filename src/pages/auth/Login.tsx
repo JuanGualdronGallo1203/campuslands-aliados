@@ -33,7 +33,7 @@ export default function Login() {
     } else if (rol === 'aliado') {
       navigate(ROUTES.ALIADO_DASHBOARD)
     } else if (rol === 'comercial') {
-      navigate(ROUTES.COMERCIAL_LEADS)
+      navigate(ROUTES.COMERCIAL_LEADS_CONTACTADOS)
     } else {
       setError('Tu cuenta no tiene un rol asignado. Contacta al administrador.')
     }

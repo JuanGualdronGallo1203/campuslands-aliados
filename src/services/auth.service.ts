@@ -39,26 +39,13 @@ if (adminRes.data)     return 'administrador'
   return null
 }
 
-function generarCodigo(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
-  let codigo = 'AL-'
-  for (let i = 0; i < 6; i++) {
-    codigo += chars[Math.floor(Math.random() * chars.length)]
+function generarCodigoAliado(nombre: string, documento: string | null | undefined, id: number): string {
+  const iniciales = nombre.trim().toUpperCase().slice(0, 2)
+  if (documento && documento.trim().length > 0) {
+    const ultimos = documento.trim().slice(-3)
+    return `AL-${iniciales}${ultimos}-${id}`
   }
-  return codigo
-}
-
-async function generarCodigoUnico(): Promise<string> {
-  let codigo = generarCodigo()
-  while (true) {
-    const { data } = await supabase
-      .from('aliado')
-      .select('id')
-      .eq('codigo_aliado', codigo)
-      .maybeSingle()
-    if (!data) return codigo
-    codigo = generarCodigo()
-  }
+  return `AL-${iniciales}-${id}`
 }
 
 /**
@@ -85,11 +72,8 @@ export async function registrarAliado(
       return { data: null, error: 'No se pudo obtener el ID del usuario registrado.' }
     }
 
-    // ── Paso 2: Generar código de aliado único ───────────────────────────────
-    const codigoAliado = await generarCodigoUnico()
-
-    // ── Paso 3: Insertar perfil en la tabla pública `aliado` ────────────────
-    const { error: profileError } = await supabase
+    // ── Paso 2: Insertar perfil en la tabla pública `aliado` (sin código aún) ─
+    const { data: insertData, error: profileError } = await supabase
       .from('aliado')
       .insert({
         auth_user_id: userId,
@@ -97,11 +81,26 @@ export async function registrarAliado(
         apellido: datos.apellido,
         correo: datos.correo,
         telefono: datos.telefono,
-        codigo_aliado: codigoAliado,
+        segundo_nombre: datos.segundo_nombre || null,
+        segundo_apellido: datos.segundo_apellido || null,
+        documento: datos.documento ? Number(datos.documento) : null,
       })
+      .select('id')
+      .single()
 
     if (profileError) {
       return { data: null, error: profileError.message }
+    }
+
+    // ── Paso 3: Generar código con el ID del aliado y actualizar ────────────
+    const codigoAliado = generarCodigoAliado(datos.nombre, datos.documento || null, insertData.id)
+    const { error: updateError } = await supabase
+      .from('aliado')
+      .update({ codigo_aliado: codigoAliado })
+      .eq('id', insertData.id)
+
+    if (updateError) {
+      return { data: null, error: updateError.message }
     }
 
     return { data: null, error: null }

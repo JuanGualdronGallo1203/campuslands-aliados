@@ -109,3 +109,36 @@ export async function cambiarPassword(
   })
   return { data: null, error: error?.message ?? null }
 }
+
+export async function eliminarComercial(id: number): Promise<ApiResponse<null>> {
+  // 1. Obtener auth_user_id
+  const { data: comercial, error: getError } = await supabase
+    .from('comercial')
+    .select('auth_user_id')
+    .eq('id', id)
+    .single()
+
+  if (getError || !comercial) return { data: null, error: 'Comercial no encontrado' }
+
+  // 2. Eliminar leads asignados a este comercial
+  const { error: leadsError } = await supabase
+    .from('leads')
+    .delete()
+    .eq('comercial_id', id)
+  if (leadsError) return { data: null, error: leadsError.message }
+
+  // 3. Eliminar registro del comercial
+  const { error: comercialError } = await supabase
+    .from('comercial')
+    .delete()
+    .eq('id', id)
+  if (comercialError) return { data: null, error: comercialError.message }
+
+  // 4. Eliminar usuario de auth
+  if (comercial.auth_user_id) {
+    const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(comercial.auth_user_id)
+    if (authError) return { data: null, error: authError.message }
+  }
+
+  return { data: null, error: null }
+}

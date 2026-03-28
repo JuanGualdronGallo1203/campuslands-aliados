@@ -4,6 +4,7 @@ import {
   listarGremios,
   toggleEstadoAliado,
   updateAliadoDatos,
+  eliminarAliado,
   type AliadoAdmin,
   type Gremio,
 } from '../../../services/aliado.service'
@@ -50,6 +51,7 @@ export default function AliadosAdminList() {
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [sinGremio, setSinGremio] = useState(false)
+  const [estadoFiltro, setEstadoFiltro] = useState<'todos' | 'activo' | 'inactivo'>('todos')
   const [selected, setSelected] = useState<AliadoAdmin | null>(null)
   const [editando, setEditando] = useState(false)
   const [form, setForm] = useState<FormData | null>(null)
@@ -133,6 +135,14 @@ export default function AliadosAdminList() {
     setEditando(false)
   }
 
+  async function handleEliminar(aliado: AliadoAdmin) {
+    if (!window.confirm(`¿Eliminar a ${aliado.nombre} ${aliado.apellido ?? ''}? Se borrarán todos sus referidos. Esta acción no se puede deshacer.`)) return
+    const { error } = await eliminarAliado(aliado.id)
+    if (error) { setError(error); return }
+    setAliados(prev => prev.filter(a => a.id !== aliado.id))
+    if (selected?.id === aliado.id) handleClose()
+  }
+
   async function handleToggleEstado(aliado: AliadoAdmin) {
     const nuevoEstado = !aliado.estado_aliado
     const { error } = await toggleEstadoAliado(aliado.id, nuevoEstado)
@@ -161,7 +171,11 @@ export default function AliadosAdminList() {
       a.codigo_aliado?.toLowerCase().includes(q) ||
       a.ciudad?.toLowerCase().includes(q)
     const matchSinGremio = !sinGremio || !a.gremio_id
-    return matchSearch && matchSinGremio
+    const matchEstado =
+      estadoFiltro === 'todos' ||
+      (estadoFiltro === 'activo' && a.estado_aliado) ||
+      (estadoFiltro === 'inactivo' && !a.estado_aliado)
+    return matchSearch && matchSinGremio && matchEstado
   })
 
   const thStyle = {
@@ -211,6 +225,27 @@ export default function AliadosAdminList() {
           >
             {sinGremio ? 'Sin gremio ✕' : 'Sin gremio asignado'}
           </button>
+          {(['todos', 'activo', 'inactivo'] as const).map(op => (
+            <button
+              key={op}
+              onClick={() => setEstadoFiltro(op)}
+              style={{
+                padding: '9px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 600,
+                cursor: 'pointer', whiteSpace: 'nowrap',
+                background: estadoFiltro === op
+                  ? op === 'activo' ? 'rgba(16,185,129,0.15)' : op === 'inactivo' ? 'rgba(239,68,68,0.15)' : 'rgba(99,102,241,0.15)'
+                  : '#1a1c25',
+                border: estadoFiltro === op
+                  ? op === 'activo' ? '1px solid rgba(16,185,129,0.5)' : op === 'inactivo' ? '1px solid rgba(239,68,68,0.5)' : '1px solid rgba(99,102,241,0.5)'
+                  : '1px solid #2e3040',
+                color: estadoFiltro === op
+                  ? op === 'activo' ? '#6ee7b7' : op === 'inactivo' ? '#fca5a5' : '#a5b4fc'
+                  : '#9ca3af',
+              }}
+            >
+              {op === 'todos' ? 'Todos' : op === 'activo' ? 'Activos' : 'Inactivos'}
+            </button>
+          ))}
         </div>
 
         {loading ? (
@@ -247,12 +282,18 @@ export default function AliadosAdminList() {
                         {a.estado_aliado ? 'Activo' : 'Inactivo'}
                       </button>
                     </td>
-                    <td style={tdStyle}>
+                    <td style={{ ...tdStyle, display: 'flex', gap: '8px' }}>
                       <button
                         onClick={() => handleOpen(a)}
                         style={{ padding: '6px 14px', background: '#232530', border: '1px solid #2e3040', borderRadius: '6px', color: '#9ca3af', fontSize: '13px', cursor: 'pointer' }}
                       >
                         Ver detalle
+                      </button>
+                      <button
+                        onClick={() => handleEliminar(a)}
+                        style={{ padding: '6px 14px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '6px', color: '#fca5a5', fontSize: '13px', cursor: 'pointer' }}
+                      >
+                        Eliminar
                       </button>
                     </td>
                   </tr>

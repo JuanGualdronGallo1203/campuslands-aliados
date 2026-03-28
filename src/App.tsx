@@ -53,8 +53,8 @@ function App() {
 
           {/* Rutas comercial */}
           <Route path={ROUTES.COMERCIAL_HOME} element={<ComercialLayout />}>
-            <Route index element={<Navigate to={ROUTES.COMERCIAL_LEADS} replace />} />
-            <Route path="leads" element={<ComercialLeads />} />
+            <Route index element={<Navigate to={ROUTES.COMERCIAL_LEADS_CONTACTADOS} replace />} />
+            <Route path="leads" element={<Navigate to="contactados" replace />} />
             <Route path="leads/contactados" element={<ComercialLeads />} />
             <Route path="leads/no-contactados" element={<ComercialLeads />} />
             <Route path="seguimiento" element={<ComercialSeguimiento />} />

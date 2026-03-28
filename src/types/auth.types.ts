@@ -27,4 +27,7 @@ export interface AliadoRegisterCredentials {
   nombre: string
   apellido: string
   telefono?: string
+  segundo_nombre?: string
+  segundo_apellido?: string
+  documento?: string
 }
