@@ -157,11 +157,11 @@ export default function ComercialEdit() {
               <label style={labelStyle}>Nueva contraseña</label>
               <input
                 type="password"
-                placeholder="Mínimo 6 caracteres"
+                placeholder="Mínimo 8 caracteres"
                 value={newPassword}
                 onChange={e => setNewPassword(e.target.value)}
                 required
-                minLength={6}
+                minLength={8}
                 style={inputStyle}
               />
             </div>

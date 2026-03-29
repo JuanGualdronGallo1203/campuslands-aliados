@@ -9,6 +9,7 @@ export interface AliadoPerfil {
   apellido?: string
   correo?: string
   codigo_aliado?: string
+  gremio_id?: number
 }
 
 export interface AliadoDatos {
@@ -132,10 +133,43 @@ export async function toggleEstadoAliado(id: number, estado: boolean): Promise<A
 export async function getAliadoPerfil(authUserId: string): Promise<ApiResponse<AliadoPerfil>> {
   const { data, error } = await supabase
     .from('aliado')
-    .select('id, nombre, apellido, correo, codigo_aliado')
+    .select('id, nombre, apellido, correo, codigo_aliado, gremio_id')
     .eq('auth_user_id', authUserId)
     .single()
   return { data: data ?? null, error: error?.message ?? null }
+}
+
+export interface NuevoAliadoData {
+  nombre: string
+  apellido?: string
+  correo: string
+  password: string
+  telefono?: string
+  ciudad?: string
+  gremio_id?: number
+  subgremio_id?: number
+}
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session?.access_token) return {}
+  return { Authorization: `Bearer ${session.access_token}` }
+}
+
+export async function crearAliado(datos: NuevoAliadoData): Promise<ApiResponse<AliadoAdmin>> {
+  const headers = await getAuthHeaders()
+  const { data, error } = await supabase.functions.invoke('admin-crear-aliado', { body: datos, headers })
+  if (error) return { data: null, error: error.message }
+  if (data?.error) return { data: null, error: data.error }
+  return { data: data.data as AliadoAdmin, error: null }
+}
+
+export async function eliminarAliado(id: number): Promise<ApiResponse<null>> {
+  const headers = await getAuthHeaders()
+  const { data, error } = await supabase.functions.invoke('admin-eliminar-aliado', { body: { id }, headers })
+  if (error) return { data: null, error: error.message }
+  if (data?.error) return { data: null, error: data.error }
+  return { data: null, error: null }
 }
 
 export async function getAliadoStats(aliadoId: number, codigoAliado: string): Promise<AliadoStats> {
@@ -192,7 +226,6 @@ export async function getUltimos5Meses(aliadoId: number, codigoAliado: string): 
     const mes = d.getMonth() + 1
     const anio = d.getFullYear()
 
-    // Referidos registrados en ese mes
     const desde = new Date(anio, mes - 1, 1).toISOString()
     const hasta = new Date(anio, mes, 0, 23, 59, 59).toISOString()
 

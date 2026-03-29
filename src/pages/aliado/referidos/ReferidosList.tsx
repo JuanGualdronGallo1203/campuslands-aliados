@@ -23,6 +23,9 @@ export default function ReferidosList() {
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
+  const [filtroTrazabilidad, setFiltroTrazabilidad] = useState('')
+  const [filtroInteres, setFiltroInteres] = useState('')
+  const [filtroContactado, setFiltroContactado] = useState<string>('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
@@ -44,16 +47,17 @@ export default function ReferidosList() {
   const cargar = useCallback(async () => {
     if (!codigoAliado) return
     setLoading(true)
-    const { data, error } = await listarReferidos(codigoAliado, page, search)
+    const contactadoFiltro = filtroContactado === '' ? null : filtroContactado === 'true'
+    const { data, error } = await listarReferidos(codigoAliado, page, search, filtroTrazabilidad || undefined, filtroInteres || undefined, contactadoFiltro)
     if (error) setError(error)
     else { setReferidos(data?.data ?? []); setTotal(data?.total ?? 0) }
     setLoading(false)
-  }, [codigoAliado, page, search])
+  }, [codigoAliado, page, search, filtroTrazabilidad, filtroInteres, filtroContactado])
 
   useEffect(() => { cargar() }, [cargar])
 
-  // Resetear página al buscar
-  useEffect(() => { setPage(0) }, [search])
+  // Resetear página al cambiar filtros
+  useEffect(() => { setPage(0) }, [search, filtroTrazabilidad, filtroInteres, filtroContactado])
 
   async function handleCrear(e: React.FormEvent) {
     e.preventDefault()
@@ -100,14 +104,34 @@ export default function ReferidosList() {
       </div>
 
       <div className="admin-content">
-        {/* Buscador */}
-        <input
-          type="text"
-          placeholder="Buscar por nombre o apellido..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          style={{ ...inputStyle, marginBottom: '16px', maxWidth: '320px' }}
-        />
+        {/* Buscador y filtros */}
+        <div style={{ display: 'flex', gap: '10px', marginBottom: '16px', flexWrap: 'wrap' }}>
+          <input
+            type="text"
+            placeholder="Buscar por nombre o apellido..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{ ...inputStyle, flex: '1 1 220px', maxWidth: '300px' }}
+          />
+          <select value={filtroTrazabilidad} onChange={e => setFiltroTrazabilidad(e.target.value)} style={{ ...inputStyle, flex: '0 0 auto', width: 'auto' }}>
+            <option value="">Trazabilidad: Todas</option>
+            <option value="En proceso">En proceso</option>
+            <option value="Agendado">Agendado</option>
+            <option value="Sandbox">Sandbox</option>
+            <option value="Activo">Activo</option>
+          </select>
+          <select value={filtroInteres} onChange={e => setFiltroInteres(e.target.value)} style={{ ...inputStyle, flex: '0 0 auto', width: 'auto' }}>
+            <option value="">Interés: Todos</option>
+            <option value="Interesado">Interesado</option>
+            <option value="No interesado">No interesado</option>
+            <option value="Indeciso">Indeciso</option>
+          </select>
+          <select value={filtroContactado} onChange={e => setFiltroContactado(e.target.value)} style={{ ...inputStyle, flex: '0 0 auto', width: 'auto' }}>
+            <option value="">Contactado: Todos</option>
+            <option value="true">Contactado</option>
+            <option value="false">No contactado</option>
+          </select>
+        </div>
 
         {error && (
           <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', borderRadius: '8px', padding: '12px 16px', marginBottom: '16px', fontSize: '14px' }}>
@@ -125,7 +149,7 @@ export default function ReferidosList() {
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #1e2030' }}>
-                    {['Nombre', 'Edad', 'Interés', 'Trazabilidad', 'Jornada', 'Comentarios'].map(h => (
+                    {['Nombre', 'Edad', 'Interés', 'Trazabilidad', 'Jornada', 'Comercial', 'Comentarios'].map(h => (
                       <th key={h} style={{ padding: '13px 14px', textAlign: 'left', fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
@@ -142,6 +166,7 @@ export default function ReferidosList() {
                       <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.interes ?? '—'}</td>
                       <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.trazabilidad ?? '—'}</td>
                       <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.jornada_interes ?? '—'}</td>
+                      <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af', whiteSpace: 'nowrap' }}>{r.nombre_comercial ?? '—'}</td>
                       <td style={{ padding: '13px 14px', minWidth: '180px' }}>
                         {editingComentario === r.id ? (
                           <div style={{ display: 'flex', gap: '6px' }}>
@@ -215,16 +240,8 @@ export default function ReferidosList() {
                   <input name="nombre" type="text" required value={form.nombre} onChange={e => setForm(prev => ({ ...prev, nombre: e.target.value }))} style={inputStyle} placeholder="Primer nombre" />
                 </div>
                 <div>
-                  <label style={labelStyle}>Segundo nombre</label>
-                  <input name="segundo_nombre" type="text" value={form.segundo_nombre ?? ''} onChange={e => setForm(prev => ({ ...prev, segundo_nombre: e.target.value }))} style={inputStyle} placeholder="Segundo nombre" />
-                </div>
-                <div>
                   <label style={labelStyle}>Primer apellido <span style={{ color: '#f87171' }}>*</span></label>
                   <input name="apellido" type="text" required value={form.apellido} onChange={e => setForm(prev => ({ ...prev, apellido: e.target.value }))} style={inputStyle} placeholder="Primer apellido" />
-                </div>
-                <div>
-                  <label style={labelStyle}>Segundo apellido</label>
-                  <input name="segund_apellido" type="text" value={form.segund_apellido ?? ''} onChange={e => setForm(prev => ({ ...prev, segund_apellido: e.target.value }))} style={inputStyle} placeholder="Segundo apellido" />
                 </div>
               </div>
 
@@ -235,6 +252,16 @@ export default function ReferidosList() {
 
               {/* Campos opcionales */}
               <p style={{ color: '#4b5163', fontSize: '12px', fontWeight: 600, margin: '4px 0 0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Opcional</p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={labelStyle}>Segundo nombre</label>
+                  <input name="segundo_nombre" type="text" value={form.segundo_nombre ?? ''} onChange={e => setForm(prev => ({ ...prev, segundo_nombre: e.target.value }))} style={inputStyle} placeholder="Segundo nombre" />
+                </div>
+                <div>
+                  <label style={labelStyle}>Segundo apellido</label>
+                  <input name="segund_apellido" type="text" value={form.segund_apellido ?? ''} onChange={e => setForm(prev => ({ ...prev, segund_apellido: e.target.value }))} style={inputStyle} placeholder="Segundo apellido" />
+                </div>
+              </div>
               <div>
                 <label style={labelStyle}>Edad</label>
                 <input
@@ -255,16 +282,6 @@ export default function ReferidosList() {
                   <option value="Interesado">Interesado</option>
                   <option value="No interesado">No interesado</option>
                   <option value="Indeciso">Indeciso</option>
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>Trazabilidad</label>
-                <select value={form.trazabilidad ?? ''} onChange={e => setForm(prev => ({ ...prev, trazabilidad: e.target.value }))} style={inputStyle}>
-                  <option value="">Seleccionar...</option>
-                  <option value="En proceso">En proceso</option>
-                  <option value="Agendado">Agendado</option>
-                  <option value="Sandbox">Sandbox</option>
-                  <option value="Activo">Activo</option>
                 </select>
               </div>
               <div>

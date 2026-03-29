@@ -11,6 +11,7 @@ export default function ComercialLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
   const enLeads = location.pathname.startsWith('/comercial/leads')
+  const [showLeadsMenu, setShowLeadsMenu] = useState(enLeads)
 
   async function handleLogout() {
     await signOut()
@@ -35,12 +36,11 @@ export default function ComercialLayout() {
         <nav className="admin-nav">
           <span className="admin-nav-section">Menú</span>
 
-          {/* ── Leads (con submenú) ── */}
-          <NavLink
-            to={ROUTES.COMERCIAL_LEADS}
-            end
-            className={({ isActive }) => `admin-nav-item${isActive ? ' active' : ''}`}
-            onClick={() => setIsSidebarOpen(false)}
+          {/* ── Leads (toggle desplegable) ── */}
+          <button
+            onClick={() => setShowLeadsMenu(v => !v)}
+            className={`admin-nav-item${enLeads ? ' active' : ''}`}
+            style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
@@ -48,14 +48,13 @@ export default function ComercialLayout() {
             Leads
             <svg
               width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-              style={{ marginLeft: 'auto', transform: enLeads ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}
+              style={{ marginLeft: 'auto', transform: showLeadsMenu ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}
             >
               <polyline points="6 9 12 15 18 9"/>
             </svg>
-          </NavLink>
+          </button>
 
-          {/* Submenú — visible cuando estamos en cualquier ruta /comercial/leads* */}
-          {enLeads && (
+          {showLeadsMenu && (
             <div style={{ paddingLeft: '12px' }}>
               <NavLink
                 to={ROUTES.COMERCIAL_LEADS_CONTACTADOS}

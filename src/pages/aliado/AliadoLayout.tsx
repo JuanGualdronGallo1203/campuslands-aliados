@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { getAliadoPerfil } from '../../services/aliado.service'
 import { ROUTES } from '../../constants/routes'
 import './AliadoLayout.css'
 
@@ -66,6 +67,14 @@ export default function AliadoLayout() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [sinGremio, setSinGremio] = useState(false)
+
+  useEffect(() => {
+    if (!user?.id) return
+    getAliadoPerfil(user.id).then(({ data }) => {
+      if (data && !data.gremio_id) setSinGremio(true)
+    })
+  }, [user])
 
   async function handleLogout() {
     await signOut()
@@ -117,8 +126,8 @@ export default function AliadoLayout() {
 
       <main className="admin-main">
         <div className="admin-mobile-header">
-          <button 
-            className="admin-mobile-menu-btn" 
+          <button
+            className="admin-mobile-menu-btn"
             onClick={() => setIsSidebarOpen(true)}
             aria-label="Menu"
           >
@@ -132,6 +141,30 @@ export default function AliadoLayout() {
         </div>
         <Outlet />
       </main>
+
+      {/* ── Modal bloqueo sin gremio ── */}
+      {sinGremio && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '24px' }}>
+          <div style={{ background: '#111218', border: '1px solid #2e3040', borderRadius: '16px', padding: '40px 32px', maxWidth: '420px', width: '100%', textAlign: 'center' }}>
+            <div style={{ width: '56px', height: '56px', background: 'rgba(251,191,36,0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" strokeWidth="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </div>
+            <h2 style={{ color: '#f3f4f6', fontSize: '20px', fontWeight: 700, margin: '0 0 12px' }}>Cuenta pendiente de activación</h2>
+            <p style={{ color: '#9ca3af', fontSize: '15px', lineHeight: 1.6, margin: '0 0 24px' }}>
+              Tu cuenta aún no tiene un gremio asignado. Por favor espera a que el administrador te asigne un gremio para poder operar en la plataforma.
+            </p>
+            <button
+              onClick={handleLogout}
+              style={{ padding: '11px 24px', background: 'transparent', border: '1px solid #2e3040', borderRadius: '8px', color: '#9ca3af', fontSize: '14px', cursor: 'pointer' }}
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

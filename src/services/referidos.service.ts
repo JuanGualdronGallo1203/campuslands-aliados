@@ -13,9 +13,11 @@ export interface Referido {
   trazabilidad?: string
   jornada_interes?: string
   seguimiento: boolean
+  contactado: boolean
   comentarios?: string
   codigo_aliado?: string
   telefono?: string
+  nombre_comercial?: string
 }
 
 export interface ReferidoFormData {
@@ -41,14 +43,23 @@ const PAGE_SIZE = 50
 export async function listarReferidos(
   codigoAliado: string,
   page: number,
-  search: string
+  search: string,
+  filtroTrazabilidad?: string,
+  filtroInteres?: string,
+  filtroContactado?: boolean | null
 ): Promise<ApiResponse<ReferidosPage>> {
   const from = page * PAGE_SIZE
   const to = from + PAGE_SIZE - 1
 
   let query = supabase
     .from('referido')
-    .select('*', { count: 'exact' })
+    .select(
+      `id, nombre, segundo_nombre, apellido, segund_apellido, edad, fecha_registro,
+       interes, trazabilidad, jornada_interes, seguimiento, contactado, comentarios,
+       codigo_aliado, telefono,
+       leads(comercial_id, comercial(nombre, apellido))`,
+      { count: 'exact' }
+    )
     .eq('codigo_aliado', codigoAliado)
     .order('fecha_registro', { ascending: false })
     .range(from, to)
@@ -56,10 +67,24 @@ export async function listarReferidos(
   if (search.trim()) {
     query = query.or(`nombre.ilike.%${search}%,apellido.ilike.%${search}%`)
   }
+  if (filtroTrazabilidad) query = query.eq('trazabilidad', filtroTrazabilidad)
+  if (filtroInteres) query = query.eq('interes', filtroInteres)
+  if (filtroContactado !== null && filtroContactado !== undefined) {
+    query = query.eq('contactado', filtroContactado)
+  }
 
   const { data, error, count } = await query
+
+  const referidos = (data ?? []).map((r: any) => ({
+    ...r,
+    nombre_comercial: r.leads?.[0]?.comercial
+      ? `${r.leads[0].comercial.nombre} ${r.leads[0].comercial.apellido ?? ''}`.trim()
+      : undefined,
+    leads: undefined,
+  }))
+
   return {
-    data: { data: (data as Referido[]) ?? [], total: count ?? 0 },
+    data: { data: referidos as Referido[], total: count ?? 0 },
     error: error?.message ?? null,
   }
 }
