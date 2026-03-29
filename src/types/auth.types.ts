@@ -2,7 +2,7 @@ export interface User {
   id: string
   email: string
   nombre?: string
-  rol: 'admin' | 'usuario'
+  rol: 'administrador' | 'aliado' | 'comercial' | 'usuario'
 }
 
 export interface AuthState {

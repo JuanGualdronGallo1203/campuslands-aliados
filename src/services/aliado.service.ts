@@ -1,5 +1,4 @@
 import { supabase } from '../lib/supabase'
-import { supabaseAdmin } from '../lib/supabaseAdmin'
 import type { ApiResponse } from '../types'
 
 export type Genero = 'Masculino' | 'Femenino'
@@ -140,54 +139,36 @@ export async function getAliadoPerfil(authUserId: string): Promise<ApiResponse<A
   return { data: data ?? null, error: error?.message ?? null }
 }
 
+export interface NuevoAliadoData {
+  nombre: string
+  apellido?: string
+  correo: string
+  password: string
+  telefono?: string
+  ciudad?: string
+  gremio_id?: number
+  subgremio_id?: number
+}
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session?.access_token) return {}
+  return { Authorization: `Bearer ${session.access_token}` }
+}
+
+export async function crearAliado(datos: NuevoAliadoData): Promise<ApiResponse<AliadoAdmin>> {
+  const headers = await getAuthHeaders()
+  const { data, error } = await supabase.functions.invoke('admin-crear-aliado', { body: datos, headers })
+  if (error) return { data: null, error: error.message }
+  if (data?.error) return { data: null, error: data.error }
+  return { data: data.data as AliadoAdmin, error: null }
+}
+
 export async function eliminarAliado(id: number): Promise<ApiResponse<null>> {
-  // 1. Obtener auth_user_id y codigo_aliado
-  const { data: aliado, error: getError } = await supabase
-    .from('aliado')
-    .select('auth_user_id, codigo_aliado')
-    .eq('id', id)
-    .single()
-
-  if (getError || !aliado) return { data: null, error: 'Aliado no encontrado' }
-
-  // 2. Obtener IDs de referidos del aliado
-  const { data: referidos } = await supabase
-    .from('referido')
-    .select('id')
-    .eq('codigo_aliado', aliado.codigo_aliado)
-
-  const referidoIds = (referidos ?? []).map((r: any) => r.id)
-
-  // 3. Eliminar leads de esos referidos
-  if (referidoIds.length > 0) {
-    const { error } = await supabase.from('leads').delete().in('referido_id', referidoIds)
-    if (error) return { data: null, error: error.message }
-  }
-
-  // 4. Eliminar referidos
-  if (aliado.codigo_aliado) {
-    const { error } = await supabase.from('referido').delete().eq('codigo_aliado', aliado.codigo_aliado)
-    if (error) return { data: null, error: error.message }
-  }
-
-  // 5. Eliminar comisiones del aliado
-  const { error: comisionError } = await supabase.from('comision').delete().eq('aliado_id', id)
-  if (comisionError) return { data: null, error: comisionError.message }
-
-  // 6. Eliminar cuentas bancarias del aliado
-  const { error: cuentaError } = await supabase.from('aliado_cuenta_bancaria').delete().eq('aliado_id', id)
-  if (cuentaError) return { data: null, error: cuentaError.message }
-
-  // 7. Eliminar registro del aliado
-  const { error: aliadoError } = await supabase.from('aliado').delete().eq('id', id)
-  if (aliadoError) return { data: null, error: aliadoError.message }
-
-  // 8. Eliminar usuario de auth
-  if (aliado.auth_user_id) {
-    const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(aliado.auth_user_id)
-    if (authError) return { data: null, error: authError.message }
-  }
-
+  const headers = await getAuthHeaders()
+  const { data, error } = await supabase.functions.invoke('admin-eliminar-aliado', { body: { id }, headers })
+  if (error) return { data: null, error: error.message }
+  if (data?.error) return { data: null, error: data.error }
   return { data: null, error: null }
 }
 
@@ -245,7 +226,6 @@ export async function getUltimos5Meses(aliadoId: number, codigoAliado: string): 
     const mes = d.getMonth() + 1
     const anio = d.getFullYear()
 
-    // Referidos registrados en ese mes
     const desde = new Date(anio, mes - 1, 1).toISOString()
     const hasta = new Date(anio, mes, 0, 23, 59, 59).toISOString()
 

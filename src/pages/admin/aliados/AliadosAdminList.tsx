@@ -5,8 +5,10 @@ import {
   toggleEstadoAliado,
   updateAliadoDatos,
   eliminarAliado,
+  crearAliado,
   type AliadoAdmin,
   type Gremio,
+  type NuevoAliadoData,
 } from '../../../services/aliado.service'
 
 const GENEROS = ['Masculino', 'Femenino']
@@ -58,6 +60,16 @@ export default function AliadosAdminList() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const modalRef = useRef<HTMLDivElement>(null)
+
+  // Modal de creación
+  const [showCrear, setShowCrear] = useState(false)
+  const [creando, setCreando] = useState(false)
+  const [crearError, setCrearError] = useState<string | null>(null)
+  const [nuevoForm, setNuevoForm] = useState<NuevoAliadoData & { subgremio_id?: number }>({
+    nombre: '', apellido: '', correo: '', password: '', telefono: '', ciudad: '',
+    gremio_id: undefined, subgremio_id: undefined,
+  })
+  const crearModalRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => { cargar() }, [])
 
@@ -151,6 +163,35 @@ export default function AliadosAdminList() {
     if (selected?.id === aliado.id) setSelected(prev => prev ? { ...prev, estado_aliado: nuevoEstado } : prev)
   }
 
+  function handleNuevoChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
+    const { name, value } = e.target
+    setNuevoForm(prev => {
+      if (name === 'gremio_id') return { ...prev, gremio_id: value ? Number(value) : undefined, subgremio_id: undefined }
+      if (name === 'subgremio_id') return { ...prev, subgremio_id: value ? Number(value) : undefined }
+      return { ...prev, [name]: value }
+    })
+  }
+
+  async function handleCrear() {
+    if (!nuevoForm.nombre.trim() || !nuevoForm.correo.trim() || !nuevoForm.password.trim()) {
+      setCrearError('Nombre, correo y contraseña son obligatorios.')
+      return
+    }
+    if (nuevoForm.password.length < 8) {
+      setCrearError('La contraseña debe tener al menos 8 caracteres.')
+      return
+    }
+    setCreando(true)
+    setCrearError(null)
+    const { data, error } = await crearAliado(nuevoForm)
+    setCreando(false)
+    if (error) { setCrearError(error); return }
+    if (data) setAliados(prev => [data, ...prev])
+    setShowCrear(false)
+    setNuevoForm({ nombre: '', apellido: '', correo: '', password: '', telefono: '', ciudad: '', gremio_id: undefined, subgremio_id: undefined })
+    setCrearError(null)
+  }
+
   // Cerrar modal al click fuera (solo en modo vista)
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -191,6 +232,21 @@ export default function AliadosAdminList() {
           <h1>Aliados</h1>
           <p>{aliados.length} aliado{aliados.length !== 1 ? 's' : ''} registrados</p>
         </div>
+        <button
+          onClick={() => { setShowCrear(true); setCrearError(null) }}
+          style={{
+            padding: '10px 20px',
+            background: 'linear-gradient(135deg, #6366f1, #7c3aed)',
+            border: 'none', borderRadius: '8px', color: '#fff',
+            fontSize: '14px', fontWeight: 600, cursor: 'pointer',
+            display: 'flex', alignItems: 'center', gap: '8px',
+          }}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Nuevo Aliado
+        </button>
       </div>
 
       <div className="admin-content">
@@ -303,6 +359,108 @@ export default function AliadosAdminList() {
           </div>
         )}
       </div>
+
+      {/* ── Modal Crear Aliado ── */}
+      {showCrear && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
+          <div
+            ref={crearModalRef}
+            style={{ background: '#111218', border: '1px solid #2e3040', borderRadius: '16px', padding: '28px', width: '100%', maxWidth: '560px', maxHeight: '90vh', overflowY: 'auto' }}
+          >
+            {/* Header */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+              <h2 style={{ margin: 0, fontSize: '18px', color: '#f3f4f6', fontWeight: 700 }}>Nuevo Aliado</h2>
+              <button
+                onClick={() => { setShowCrear(false); setCrearError(null) }}
+                style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '22px', cursor: 'pointer', lineHeight: 1 }}
+              >
+                ×
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div>
+                  <label style={labelStyle}>Nombre *</label>
+                  <input type="text" name="nombre" value={nuevoForm.nombre} onChange={handleNuevoChange} placeholder="Ej: María" style={inputStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Apellido</label>
+                  <input type="text" name="apellido" value={nuevoForm.apellido ?? ''} onChange={handleNuevoChange} placeholder="Ej: García" style={inputStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Correo *</label>
+                  <input type="email" name="correo" value={nuevoForm.correo} onChange={handleNuevoChange} placeholder="correo@ejemplo.com" style={inputStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Contraseña *</label>
+                  <input type="password" name="password" value={nuevoForm.password} onChange={handleNuevoChange} placeholder="Contraseña inicial" style={inputStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Teléfono</label>
+                  <input type="text" name="telefono" value={nuevoForm.telefono ?? ''} onChange={handleNuevoChange} placeholder="Ej: 3001234567" style={inputStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Ciudad</label>
+                  <input type="text" name="ciudad" value={nuevoForm.ciudad ?? ''} onChange={handleNuevoChange} placeholder="Ej: Bucaramanga" style={inputStyle} />
+                </div>
+              </div>
+
+              <div>
+                <label style={labelStyle}>Gremio</label>
+                <select name="gremio_id" value={nuevoForm.gremio_id ?? ''} onChange={handleNuevoChange} style={inputStyle}>
+                  <option value="">Sin gremio</option>
+                  {gremios.map(g => (
+                    <option key={g.id} value={g.id}>{g.nombre_gremio}</option>
+                  ))}
+                </select>
+              </div>
+
+              {nuevoForm.gremio_id && (() => {
+                const subgremios = gremios.find(g => Number(g.id) === Number(nuevoForm.gremio_id))?.subgremios ?? []
+                return (
+                  <div>
+                    <label style={labelStyle}>Subgremio</label>
+                    <select name="subgremio_id" value={nuevoForm.subgremio_id ?? ''} onChange={handleNuevoChange} style={inputStyle} disabled={subgremios.length === 0}>
+                      <option value="">{subgremios.length === 0 ? 'Este gremio no tiene subgremios' : 'Sin subgremio'}</option>
+                      {subgremios.map(s => (
+                        <option key={s.id} value={s.id}>{s.nombre_subgremio}</option>
+                      ))}
+                    </select>
+                  </div>
+                )
+              })()}
+
+              {crearError && (
+                <p style={{ color: '#f87171', fontSize: '13px', margin: 0, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '6px', padding: '10px 12px' }}>
+                  {crearError}
+                </p>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
+              <button
+                onClick={() => { setShowCrear(false); setCrearError(null) }}
+                style={{ flex: 1, padding: '10px', background: 'none', border: '1px solid #2e3040', borderRadius: '8px', color: '#9ca3af', fontSize: '14px', cursor: 'pointer' }}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleCrear}
+                disabled={creando}
+                style={{
+                  flex: 1, padding: '10px',
+                  background: creando ? '#374151' : 'linear-gradient(135deg, #6366f1, #7c3aed)',
+                  border: 'none', borderRadius: '8px', color: '#fff',
+                  fontSize: '14px', fontWeight: 600, cursor: creando ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {creando ? 'Creando...' : 'Crear Aliado'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Modal ── */}
       {selected && (
