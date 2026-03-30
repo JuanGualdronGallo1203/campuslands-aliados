@@ -110,6 +110,9 @@ export default function ReferidosList() {
             <option value="Agendado">Agendado</option>
             <option value="Sandbox">Sandbox</option>
             <option value="Activo">Activo</option>
+            <option value="Expulsado">Expulsado</option>
+            <option value="Retirado">Retirado</option>
+            <option value="Egresado">Egresado</option>
           </select>
           <select value={filtroInteres} onChange={e => setFiltroInteres(e.target.value)} style={{ ...inputStyle, flex: '0 0 auto', width: 'auto' }}>
             <option value="">Interés: Todos</option>
@@ -227,8 +230,30 @@ export default function ReferidosList() {
                 <input name="telefono" type="text" required value={form.telefono} onChange={e => setForm(prev => ({ ...prev, telefono: e.target.value }))} style={inputStyle} />
               </div>
 
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={labelStyle}>Interés <span style={{ color: '#f87171' }}>*</span></label>
+                  <select required value={form.interes ?? ''} onChange={e => setForm(prev => ({ ...prev, interes: e.target.value }))} style={inputStyle}>
+                    <option value="">Seleccionar...</option>
+                    <option value="Interesado">Interesado</option>
+                    <option value="No interesado">No interesado</option>
+                    <option value="Indeciso">Indeciso</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={labelStyle}>Jornada de interés <span style={{ color: '#f87171' }}>*</span></label>
+                  <select required value={form.jornada_interes ?? ''} onChange={e => setForm(prev => ({ ...prev, jornada_interes: e.target.value }))} style={inputStyle}>
+                    <option value="">Seleccionar...</option>
+                    <option value="Diurna Presencial">Diurna Presencial</option>
+                    <option value="Nocturna Presencial">Nocturna Presencial</option>
+                    <option value="Nocturna Virtual">Nocturna Virtual</option>
+                  </select>
+                </div>
+              </div>
+
               {/* Campos opcionales */}
               <p style={{ color: '#4b5163', fontSize: '12px', fontWeight: 600, margin: '4px 0 0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Opcional</p>
+              
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={labelStyle}>Segundo nombre</label>
@@ -239,40 +264,25 @@ export default function ReferidosList() {
                   <input name="segund_apellido" type="text" value={form.segund_apellido ?? ''} onChange={e => setForm(prev => ({ ...prev, segund_apellido: e.target.value }))} style={inputStyle} placeholder="Segundo apellido" />
                 </div>
               </div>
-              <div>
-                <label style={labelStyle}>Edad</label>
-                <input
-                  name="edad"
-                  type="number"
-                  min={0}
-                  max={120}
-                  value={form.edad ?? ''}
-                  onChange={e => setForm(prev => ({ ...prev, edad: e.target.value ? Number(e.target.value) : undefined }))}
-                  style={inputStyle}
-                  placeholder="Años"
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Interés</label>
-                <select value={form.interes ?? ''} onChange={e => setForm(prev => ({ ...prev, interes: e.target.value }))} style={inputStyle}>
-                  <option value="">Seleccionar...</option>
-                  <option value="Interesado">Interesado</option>
-                  <option value="No interesado">No interesado</option>
-                  <option value="Indeciso">Indeciso</option>
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>Jornada de interés</label>
-                <select value={form.jornada_interes ?? ''} onChange={e => setForm(prev => ({ ...prev, jornada_interes: e.target.value }))} style={inputStyle}>
-                  <option value="">Seleccionar...</option>
-                  <option value="Diurna Presencial">Diurna Presencial</option>
-                  <option value="Nocturna Presencial">Nocturna Presencial</option>
-                  <option value="Nocturna Virtual">Nocturna Virtual</option>
-                </select>
-              </div>
-              <div>
-                <label style={labelStyle}>Comentarios</label>
-                <input name="comentarios" type="text" value={form.comentarios ?? ''} onChange={e => setForm(prev => ({ ...prev, comentarios: e.target.value }))} style={inputStyle} />
+
+              <div style={{ display: 'grid', gridTemplateColumns: '60px 1fr', gap: '12px' }}>
+                <div>
+                  <label style={labelStyle}>Edad</label>
+                  <input
+                    name="edad"
+                    type="number"
+                    min={0}
+                    max={120}
+                    value={form.edad ?? ''}
+                    onChange={e => setForm(prev => ({ ...prev, edad: e.target.value ? Number(e.target.value) : undefined }))}
+                    style={inputStyle}
+                    placeholder="Años"
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>Comentarios</label>
+                  <input name="comentarios" type="text" value={form.comentarios ?? ''} onChange={e => setForm(prev => ({ ...prev, comentarios: e.target.value }))} style={inputStyle} placeholder="Comentario u observación..." />
+                </div>
               </div>
 
               <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>

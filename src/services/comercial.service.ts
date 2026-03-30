@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type { ApiResponse } from '../types'
 
-export type Trazabilidad = 'En proceso' | 'Agendado' | 'Sandbox' | 'Activo'
+export type Trazabilidad = 'En proceso' | 'Agendado' | 'Sandbox' | 'Activo' | 'Expulsado' | 'Retirado' | 'Egresado'
 export type JornadaInteres = 'Diurna Presencial' | 'Nocturna Presencial' | 'Nocturna Virtual'
 export type Interes = 'Interesado' | 'No interesado' | 'Indeciso'
 export type Prioridad = 'Baja' | 'Media' | 'Alta' | 'VIP'
@@ -51,6 +51,7 @@ export interface LeadComercial {
   jornada_interes?: JornadaInteres
   seguimiento: boolean
   codigo_aliado?: string
+  nombre_aliado?: string
   contactado: boolean
   comentarios?: string
   prioridad?: Prioridad
@@ -113,6 +114,21 @@ export async function listarLeadsComercial(comercialId: number): Promise<ApiResp
     codigo_aliado: row.referido.codigo_aliado,
     comentarios: row.referido.comentarios,
   }))
+
+  // Obtener nombres de aliados por codigo_aliado
+  const codigos = [...new Set(leads.map(l => l.codigo_aliado).filter(Boolean))] as string[]
+  if (codigos.length > 0) {
+    const { data: aliados } = await supabase
+      .from('aliado')
+      .select('codigo_aliado, nombre, apellido')
+      .in('codigo_aliado', codigos)
+    if (aliados) {
+      const mapaAliados = Object.fromEntries(
+        aliados.map((a: any) => [a.codigo_aliado, [a.nombre, a.apellido].filter(Boolean).join(' ')])
+      )
+      leads.forEach(l => { if (l.codigo_aliado) l.nombre_aliado = mapaAliados[l.codigo_aliado] })
+    }
+  }
 
   return { data: leads, error: null }
 }

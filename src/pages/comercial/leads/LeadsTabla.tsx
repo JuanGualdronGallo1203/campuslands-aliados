@@ -8,7 +8,7 @@ import {
   type Prioridad,
 } from '../../../services/comercial.service'
 
-const TRAZABILIDAD: Trazabilidad[] = ['En proceso', 'Agendado', 'Sandbox', 'Activo']
+const TRAZABILIDAD: Trazabilidad[] = ['En proceso', 'Agendado', 'Sandbox', 'Activo', 'Expulsado', 'Retirado', 'Egresado']
 const JORNADAS: JornadaInteres[] = ['Diurna Presencial', 'Nocturna Presencial', 'Nocturna Virtual']
 const INTERESES: Interes[] = ['Interesado', 'No interesado', 'Indeciso']
 const PRIORIDADES: Prioridad[] = ['Baja', 'Media', 'Alta', 'VIP']
@@ -99,10 +99,10 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onComen
 
   return (
     <>
-      <div style={{ background: '#1a1c25', borderRadius: '12px', overflow: 'auto' }}>
+      <div style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '16px', overflow: 'auto', boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '1100px' }}>
           <thead>
-            <tr style={{ borderBottom: '1px solid #1e2030' }}>
+            <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
               {['Nombre', 'Teléfono', 'Edad', 'Prioridad', 'Interés', 'Trazabilidad', 'Jornada', 'Aliado', 'Seguimiento', 'Contactado', 'Comentario', ''].map(h => (
                 <th key={h} style={thStyle}>{h}</th>
               ))}
@@ -112,7 +112,7 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onComen
             {leads.map(l => {
               const trazColor = l.trazabilidad ? TRAZABILIDAD_COLOR[l.trazabilidad] : null
               return (
-                <tr key={l.lead_id} style={{ borderBottom: '1px solid #1e2030' }}>
+                <tr key={l.lead_id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', transition: 'background 0.2s', backgroundColor: 'transparent' }} onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.015)'} onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>
                   <td style={{ ...tdStyle, color: '#f3f4f6', fontWeight: 500, whiteSpace: 'nowrap' }}>{nombreCompleto(l)}</td>
                   <td style={{ ...tdStyle, color: '#9ca3af', whiteSpace: 'nowrap' }}>{l.telefono ?? '—'}</td>
                   <td style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
@@ -141,9 +141,9 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onComen
                   </td>
                   <td style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>{l.jornada_interes ?? '—'}</td>
                   <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
-                    {l.codigo_aliado ? (
+                    {l.nombre_aliado ? (
                       <span style={{ padding: '3px 9px', borderRadius: '6px', background: 'rgba(99,102,241,0.1)', color: '#818cf8', fontSize: '12px', fontWeight: 500 }}>
-                        {l.codigo_aliado}
+                        {l.nombre_aliado}
                       </span>
                     ) : <span style={{ color: '#4b5163' }}>—</span>}
                   </td>
