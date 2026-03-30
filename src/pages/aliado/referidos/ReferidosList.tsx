@@ -4,7 +4,6 @@ import { getAliadoPerfil } from '../../../services/aliado.service'
 import {
   listarReferidos,
   crearReferido,
-  actualizarComentario,
   type Referido,
   type ReferidoFormData,
 } from '../../../services/referidos.service'
@@ -31,8 +30,6 @@ export default function ReferidosList() {
   const [showModal, setShowModal] = useState(false)
   const [form, setForm] = useState<ReferidoFormData>(initialForm)
   const [saving, setSaving] = useState(false)
-  const [editingComentario, setEditingComentario] = useState<number | null>(null)
-  const [comentarioTemp, setComentarioTemp] = useState('')
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
 
@@ -69,12 +66,6 @@ export default function ReferidosList() {
     setShowModal(false)
     setForm(initialForm)
     cargar()
-  }
-
-  async function handleGuardarComentario(id: number) {
-    await actualizarComentario(id, comentarioTemp)
-    setReferidos(prev => prev.map(x => x.id === id ? { ...x, comentarios: comentarioTemp } : x))
-    setEditingComentario(null)
   }
 
   const inputStyle = {
@@ -168,26 +159,12 @@ export default function ReferidosList() {
                       <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.jornada_interes ?? '—'}</td>
                       <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af', whiteSpace: 'nowrap' }}>{r.nombre_comercial ?? '—'}</td>
                       <td style={{ padding: '13px 14px', minWidth: '180px' }}>
-                        {editingComentario === r.id ? (
-                          <div style={{ display: 'flex', gap: '6px' }}>
-                            <input
-                              value={comentarioTemp}
-                              onChange={e => setComentarioTemp(e.target.value)}
-                              style={{ ...inputStyle, padding: '5px 8px', fontSize: '13px' }}
-                              autoFocus
-                            />
-                            <button onClick={() => handleGuardarComentario(r.id)} style={{ padding: '4px 10px', background: '#6366f1', border: 'none', borderRadius: '6px', color: '#fff', fontSize: '12px', cursor: 'pointer' }}>✓</button>
-                            <button onClick={() => setEditingComentario(null)} style={{ padding: '4px 10px', background: '#232530', border: '1px solid #2e3040', borderRadius: '6px', color: '#9ca3af', fontSize: '12px', cursor: 'pointer' }}>✕</button>
-                          </div>
-                        ) : (
-                          <span
-                            onClick={() => { setEditingComentario(r.id); setComentarioTemp(r.comentarios ?? '') }}
-                            style={{ color: r.comentarios ? '#9ca3af' : '#4b5163', fontSize: '13px', cursor: 'pointer', display: 'block', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                            title={r.comentarios ?? 'Click para agregar comentario'}
-                          >
-                            {r.comentarios || 'Agregar...'}
-                          </span>
-                        )}
+                        <span
+                          style={{ color: r.comentarios ? '#9ca3af' : '#4b5163', fontSize: '13px', display: 'block', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                          title={r.comentarios ?? ''}
+                        >
+                          {r.comentarios || '—'}
+                        </span>
                       </td>
                     </tr>
                   ))}
