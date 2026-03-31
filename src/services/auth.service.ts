@@ -24,6 +24,15 @@ export async function getTelefonoPorCorreo(correo: string): Promise<string | nul
   return data ?? null
 }
 
+/**
+ * Dado un teléfono, busca el correo real del aliado.
+ * Permite que aliados que actualizaron su email entren con su número de teléfono.
+ */
+export async function getCorreoPorTelefono(telefono: string): Promise<string | null> {
+  const { data } = await supabase.rpc('get_correo_por_telefono', { p_telefono: telefono.trim() })
+  return data ?? null
+}
+
 export async function login(credentials: LoginCredentials): Promise<ApiResponse<null>> {
   const { error } = await supabase.auth.signInWithPassword(credentials)
   return { data: null, error: error?.message ?? null }

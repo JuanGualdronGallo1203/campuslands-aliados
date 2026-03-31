@@ -6,6 +6,7 @@ import {
   type AliadoDatos,
   type Genero,
 } from '../../../services/aliado.service'
+import { supabase } from '../../../lib/supabase'
 
 const GENEROS: Genero[] = ['Masculino', 'Femenino']
 
@@ -14,7 +15,7 @@ const inputStyle = {
   background: '#111218',
   border: '1px solid #2e3040',
   borderRadius: '8px',
-  padding: '10px 12px',
+  padding: '8px 12px',
   fontSize: '14px',
   color: '#f3f4f6',
   outline: 'none',
@@ -24,8 +25,8 @@ const inputStyle = {
 const labelStyle: React.CSSProperties = {
   display: 'block',
   fontSize: '13px',
-  color: '#d1d5db',
-  marginBottom: '5px',
+  color: '#e5e7eb',
+  marginBottom: '4px',
   fontWeight: 500,
 }
 
@@ -50,6 +51,17 @@ export default function MisDatos() {
   const [saving, setSaving] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const [nuevoCorreo, setNuevoCorreo] = useState('')
+  const [savingCorreo, setSavingCorreo] = useState(false)
+  const [successCorreo, setSuccessCorreo] = useState(false)
+  const [errorCorreo, setErrorCorreo] = useState<string | null>(null)
+
+  const [nuevaPassword, setNuevaPassword] = useState('')
+  const [confirmarPassword, setConfirmarPassword] = useState('')
+  const [savingPassword, setSavingPassword] = useState(false)
+  const [successPassword, setSuccessPassword] = useState(false)
+  const [errorPassword, setErrorPassword] = useState<string | null>(null)
 
   useEffect(() => {
     if (!user?.id) return
@@ -97,6 +109,53 @@ export default function MisDatos() {
     setTimeout(() => setSuccess(false), 3000)
   }
 
+  async function handleCambiarCorreo(e: React.FormEvent) {
+    e.preventDefault()
+    if (!aliadoId) return
+    setErrorCorreo(null)
+    setSuccessCorreo(false)
+    const emailTrimmed = nuevoCorreo.trim()
+    if (!emailTrimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
+      setErrorCorreo('Ingresa un correo electrónico válido.')
+      return
+    }
+    setSavingCorreo(true)
+    const { data: { session } } = await supabase.auth.getSession()
+    const headers: Record<string, string> = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}
+    const { data, error } = await supabase.functions.invoke('aliado-cambiar-correo', {
+      body: { correo: emailTrimmed },
+      headers,
+    })
+    setSavingCorreo(false)
+    if (error || data?.error) { setErrorCorreo(error?.message ?? data?.error); return }
+    setCorreo(emailTrimmed)
+    setNuevoCorreo('')
+    setSuccessCorreo(true)
+    setTimeout(() => setSuccessCorreo(false), 4000)
+  }
+
+  async function handleCambiarPassword(e: React.FormEvent) {
+    e.preventDefault()
+    setErrorPassword(null)
+    setSuccessPassword(false)
+    if (nuevaPassword.length < 6) {
+      setErrorPassword('La contraseña debe tener al menos 6 caracteres.')
+      return
+    }
+    if (nuevaPassword !== confirmarPassword) {
+      setErrorPassword('Las contraseñas no coinciden.')
+      return
+    }
+    setSavingPassword(true)
+    const { error: err } = await supabase.auth.updateUser({ password: nuevaPassword })
+    setSavingPassword(false)
+    if (err) { setErrorPassword(err.message); return }
+    setSuccessPassword(true)
+    setNuevaPassword('')
+    setConfirmarPassword('')
+    setTimeout(() => setSuccessPassword(false), 3000)
+  }
+
   if (loading) {
     return (
       <div className="admin-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}>
@@ -115,21 +174,24 @@ export default function MisDatos() {
       </div>
 
       <div className="admin-content">
-        <form
-          onSubmit={handleSubmit}
-          style={{
-            maxWidth: '600px',
-            background: '#111218',
-            border: '1px solid #1e2030',
-            borderRadius: '12px',
-            padding: '28px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '20px',
-          }}
-        >
+        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          <div style={{ flex: '3 1 500px' }}>
+            <form
+              onSubmit={handleSubmit}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                background: '#111218',
+                border: '1px solid #1e2030',
+                borderRadius: '12px',
+                padding: '20px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px',
+              }}
+            >
           {/* Campos de solo lectura */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
               <label style={labelStyle}>Correo electrónico</label>
               <input value={correo} readOnly style={readonlyStyle} />
@@ -143,7 +205,7 @@ export default function MisDatos() {
           <hr style={{ border: 'none', borderTop: '1px solid #1e2030', margin: 0 }} />
 
           {/* Nombre */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
               <label style={labelStyle}>Primer nombre <span style={{ color: '#f87171' }}>*</span></label>
               <input
@@ -163,7 +225,7 @@ export default function MisDatos() {
           </div>
 
           {/* Apellido */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
               <label style={labelStyle}>Primer apellido</label>
               <input
@@ -183,7 +245,7 @@ export default function MisDatos() {
           </div>
 
           {/* Documento y Fecha de nacimiento */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
               <label style={labelStyle}>Documento</label>
               <input
@@ -204,7 +266,7 @@ export default function MisDatos() {
           </div>
 
           {/* Teléfono y Género */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
               <label style={labelStyle}>Teléfono</label>
               <input
@@ -223,7 +285,7 @@ export default function MisDatos() {
           </div>
 
           {/* Ciudad y Barrio */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
               <label style={labelStyle}>Ciudad</label>
               <input
@@ -259,7 +321,7 @@ export default function MisDatos() {
             type="submit"
             disabled={saving}
             style={{
-              padding: '11px 0',
+              padding: '10px 0',
               background: saving ? '#374151' : 'linear-gradient(135deg, #6366f1, #7c3aed)',
               border: 'none', borderRadius: '8px', color: '#fff',
               fontSize: '14px', fontWeight: 600,
@@ -269,6 +331,137 @@ export default function MisDatos() {
             {saving ? 'Guardando...' : 'Guardar cambios'}
           </button>
         </form>
+        </div>
+
+        <div style={{ flex: '2 1 350px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* Cambiar / agregar correo */}
+          <form
+            onSubmit={handleCambiarCorreo}
+            style={{
+              width: '100%',
+              boxSizing: 'border-box',
+              background: '#111218',
+              border: '1px solid #1e2030',
+              borderRadius: '12px',
+              padding: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px',
+            }}
+          >
+          <div>
+            <h2 style={{ color: '#f3f4f6', fontSize: '16px', fontWeight: 600, margin: 0 }}>
+              {correo ? 'Cambiar correo electrónico' : 'Agregar correo electrónico'}
+            </h2>
+            <p style={{ color: '#6b7280', fontSize: '13px', margin: '4px 0 0' }}>
+              {correo
+                ? `Correo actual: ${correo}`
+                : 'Agrega un correo para poder iniciar sesión con él'}
+            </p>
+          </div>
+
+          <hr style={{ border: 'none', borderTop: '1px solid #1e2030', margin: 0 }} />
+
+          <div>
+            <label style={labelStyle}>{correo ? 'Nuevo correo' : 'Correo electrónico'}</label>
+            <input
+              type="email"
+              value={nuevoCorreo}
+              onChange={e => setNuevoCorreo(e.target.value)}
+              style={inputStyle}
+              placeholder="ejemplo@correo.com"
+              required
+            />
+          </div>
+
+          {errorCorreo && <p style={{ color: '#f87171', fontSize: '13px', margin: 0 }}>{errorCorreo}</p>}
+          {successCorreo && (
+            <p style={{ color: '#34d399', fontSize: '13px', margin: 0 }}>
+              Correo actualizado. Revisa tu bandeja de entrada para confirmarlo.
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={savingCorreo}
+            style={{
+              padding: '10px 0',
+              background: savingCorreo ? '#374151' : 'linear-gradient(135deg, #6366f1, #7c3aed)',
+              border: 'none', borderRadius: '8px', color: '#fff',
+              fontSize: '14px', fontWeight: 600,
+              cursor: savingCorreo ? 'not-allowed' : 'pointer',
+            }}
+          >
+            {savingCorreo ? 'Guardando...' : correo ? 'Cambiar correo' : 'Agregar correo'}
+          </button>
+        </form>
+
+        {/* Cambiar contraseña */}
+        <form
+          onSubmit={handleCambiarPassword}
+          style={{
+            width: '100%',
+            boxSizing: 'border-box',
+            background: '#111218',
+            border: '1px solid #1e2030',
+            borderRadius: '12px',
+            padding: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+          }}
+        >
+          <div>
+            <h2 style={{ color: '#f3f4f6', fontSize: '16px', fontWeight: 600, margin: 0 }}>Cambiar contraseña</h2>
+            <p style={{ color: '#6b7280', fontSize: '13px', margin: '4px 0 0' }}>Actualiza tu contraseña de acceso</p>
+          </div>
+
+          <hr style={{ border: 'none', borderTop: '1px solid #1e2030', margin: 0 }} />
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div>
+              <label style={labelStyle}>Nueva contraseña</label>
+              <input
+                type="password"
+                value={nuevaPassword}
+                onChange={e => setNuevaPassword(e.target.value)}
+                style={inputStyle}
+                placeholder="Mínimo 6 caracteres"
+                required
+              />
+            </div>
+            <div>
+              <label style={labelStyle}>Confirmar contraseña</label>
+              <input
+                type="password"
+                value={confirmarPassword}
+                onChange={e => setConfirmarPassword(e.target.value)}
+                style={inputStyle}
+                placeholder="Repite la contraseña"
+                required
+              />
+            </div>
+          </div>
+
+          {errorPassword && <p style={{ color: '#f87171', fontSize: '13px', margin: 0 }}>{errorPassword}</p>}
+          {successPassword && <p style={{ color: '#34d399', fontSize: '13px', margin: 0 }}>Contraseña actualizada correctamente.</p>}
+
+          <button
+            type="submit"
+            disabled={savingPassword}
+            style={{
+              padding: '10px 0',
+              background: savingPassword ? '#374151' : 'linear-gradient(135deg, #6366f1, #7c3aed)',
+              border: 'none', borderRadius: '8px', color: '#fff',
+              fontSize: '14px', fontWeight: 600,
+              cursor: savingPassword ? 'not-allowed' : 'pointer',
+            }}
+          >
+            {savingPassword ? 'Guardando...' : 'Cambiar contraseña'}
+          </button>
+        </form>
+        </div>
+        </div>
       </div>
     </>
   )
