@@ -147,9 +147,9 @@ export interface NuevoAliadoData {
   apellido?: string
   segundo_apellido?: string
   documento?: number
-  correo: string
+  telefono: string
   password: string
-  telefono?: string
+  correo?: string
   fecha_nacimiento?: string
   ciudad?: string
   barrio?: string
@@ -165,8 +165,8 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   return { Authorization: `Bearer ${session.access_token}` }
 }
 
-export async function verificarCorreoAliado(correo: string): Promise<boolean> {
-  const { data } = await supabase.from('aliado').select('id').eq('correo', correo).maybeSingle()
+export async function verificarTelefonoAliado(telefono: string): Promise<boolean> {
+  const { data } = await supabase.from('aliado').select('id').eq('telefono', telefono.trim()).maybeSingle()
   return !!data
 }
 

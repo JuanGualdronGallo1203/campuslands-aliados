@@ -7,7 +7,7 @@ import './Login.css'
 
 export default function Register() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ nombre: '', apellido: '', correo: '', password: '', segundo_nombre: '', segundo_apellido: '', documento: '' })
+  const [form, setForm] = useState({ nombre: '', apellido: '', telefono: '', password: '', correo: '', segundo_nombre: '', segundo_apellido: '', documento: '' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -23,8 +23,9 @@ export default function Register() {
     const { error } = await registrarAliado({
       nombre: form.nombre,
       apellido: form.apellido,
-      correo: form.correo,
+      telefono: form.telefono,
       password: form.password,
+      correo: form.correo || undefined,
       segundo_nombre: form.segundo_nombre || undefined,
       segundo_apellido: form.segundo_apellido || undefined,
       documento: form.documento || undefined,
@@ -106,10 +107,17 @@ export default function Register() {
                 </div>
               </div>
               <div className="login-field">
-                <label htmlFor="correo">Correo electrónico *</label>
+                <label htmlFor="telefono">Teléfono *</label>
                 <div className="input-wrap">
-                  <input id="correo" name="correo" type="email" placeholder="tu@email.com" value={form.correo} onChange={handleChange} required autoComplete="email" />
+                  <input id="telefono" name="telefono" type="tel" placeholder="Ej: 3001234567" value={form.telefono} onChange={handleChange} required autoComplete="tel" />
                 </div>
+              </div>
+            </div>
+
+            <div className="login-field">
+              <label htmlFor="correo">Correo electrónico</label>
+              <div className="input-wrap">
+                <input id="correo" name="correo" type="email" placeholder="tu@email.com (opcional)" value={form.correo} onChange={handleChange} autoComplete="email" />
               </div>
             </div>
 

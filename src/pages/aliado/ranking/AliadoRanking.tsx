@@ -246,7 +246,7 @@ export default function AliadoRanking() {
           {/* Mi puesto si estoy fuera del top 10 */}
           {!yoEnTop10 && miPuesto && (
             <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '20px', padding: '12px', boxShadow: '0 0 24px rgba(99,102,241,0.15)' }}>
-              <p style={{ color: '#8b8d98', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 8px 16px', fontWeight: 600 }}>Tú posición actual</p>
+              <p style={{ color: '#8b8d98', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 8px 16px', fontWeight: 600 }}>Tu posición actual</p>
               <RankRow row={miPuesto} esYo displayPuesto={11} />
             </div>
           )}

@@ -7,7 +7,6 @@ import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
 import Dashboard from './pages/dashboard/Dashboard'
 import AdminLayout from './pages/admin/AdminLayout'
-import AdminDashboard from './pages/admin/AdminDashboard'
 import ComercialList from './pages/admin/comerciales/ComercialList'
 import ComercialCreate from './pages/admin/comerciales/ComercialCreate'
 import ComercialEdit from './pages/admin/comerciales/ComercialEdit'
@@ -42,7 +41,7 @@ function App() {
           {/* Rutas admin — solo rol 'administrador' */}
           <Route element={<ProtectedRoute rol="administrador" />}>
             <Route path={ROUTES.ADMIN} element={<AdminLayout />}>
-              <Route index element={<AdminDashboard />} />
+              <Route index element={<Navigate to="informes" replace />} />
               <Route path="comerciales" element={<ComercialList />} />
               <Route path="comerciales/nuevo" element={<ComercialCreate />} />
               <Route path="comerciales/:id/editar" element={<ComercialEdit />} />

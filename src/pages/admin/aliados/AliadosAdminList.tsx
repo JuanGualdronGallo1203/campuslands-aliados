@@ -6,7 +6,7 @@ import {
   updateAliadoDatos,
   eliminarAliado,
   crearAliado,
-  verificarCorreoAliado,
+  verificarTelefonoAliado,
   type AliadoAdmin,
   type Gremio,
   type NuevoAliadoData,
@@ -80,8 +80,8 @@ export default function AliadosAdminList() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [nuevoForm, setNuevoForm] = useState<NuevoAliadoData>({
     nombre: '', segundo_nombre: '', apellido: '', segundo_apellido: '',
-    documento: undefined, correo: '', password: '',
-    telefono: '', fecha_nacimiento: '', ciudad: '', barrio: '', dirrecion: '',
+    documento: undefined, telefono: '', password: '',
+    correo: '', fecha_nacimiento: '', ciudad: '', barrio: '', dirrecion: '',
     genero: undefined, gremio_id: undefined, subgremio_id: undefined,
   })
   const crearModalRef = useRef<HTMLDivElement>(null)
@@ -193,13 +193,13 @@ export default function AliadosAdminList() {
 
   async function handleCrear() {
     const errs: Record<string, string> = {}
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    const telefonoRegex = /^[0-9]{7,15}$/
 
     if (!nuevoForm.nombre.trim()) errs.nombre = 'El nombre es obligatorio.'
-    if (!nuevoForm.correo.trim()) {
-      errs.correo = 'El correo es obligatorio.'
-    } else if (!emailRegex.test(nuevoForm.correo.trim())) {
-      errs.correo = 'Ingresa un correo válido.'
+    if (!nuevoForm.telefono.trim()) {
+      errs.telefono = 'El teléfono es obligatorio.'
+    } else if (!telefonoRegex.test(nuevoForm.telefono.trim())) {
+      errs.telefono = 'Ingresa un número de teléfono válido (solo dígitos).'
     }
     if (!nuevoForm.password.trim()) {
       errs.password = 'La contraseña es obligatoria.'
@@ -214,13 +214,13 @@ export default function AliadosAdminList() {
 
     if (Object.keys(errs).length > 0) { setFieldErrors(errs); return }
 
-    // Verificar correo duplicado antes de llamar la Edge Function
+    // Verificar teléfono duplicado antes de llamar la Edge Function
     setCreando(true)
     setCrearError(null)
     setFieldErrors({})
-    const correoExiste = await verificarCorreoAliado(nuevoForm.correo.trim())
-    if (correoExiste) {
-      setFieldErrors({ correo: 'Este correo ya está registrado.' })
+    const telefonoExiste = await verificarTelefonoAliado(nuevoForm.telefono.trim())
+    if (telefonoExiste) {
+      setFieldErrors({ telefono: 'Este teléfono ya está registrado.' })
       setCreando(false)
       return
     }
@@ -228,9 +228,8 @@ export default function AliadosAdminList() {
     const { data, error } = await crearAliado(nuevoForm)
     setCreando(false)
     if (error) {
-      // Mapear errores conocidos de la Edge Function
       if (error.toLowerCase().includes('already registered') || error.toLowerCase().includes('already been registered')) {
-        setFieldErrors({ correo: 'Este correo ya está registrado.' })
+        setFieldErrors({ telefono: 'Este teléfono ya está registrado.' })
       } else if (error.toLowerCase().includes('password')) {
         setFieldErrors({ password: error })
       } else {
@@ -243,8 +242,8 @@ export default function AliadosAdminList() {
     setFieldErrors({})
     setNuevoForm({
       nombre: '', segundo_nombre: '', apellido: '', segundo_apellido: '',
-      documento: undefined, correo: '', password: '',
-      telefono: '', fecha_nacimiento: '', ciudad: '', barrio: '', dirrecion: '',
+      documento: undefined, telefono: '', password: '',
+      correo: '', fecha_nacimiento: '', ciudad: '', barrio: '', dirrecion: '',
       genero: undefined, gremio_id: undefined, subgremio_id: undefined,
     })
     setCrearError(null)
@@ -465,9 +464,9 @@ export default function AliadosAdminList() {
                   <input type="date" name="fecha_nacimiento" value={nuevoForm.fecha_nacimiento ?? ''} onChange={handleNuevoChange} style={inputStyle} />
                 </div>
                 <div>
-                  <label style={labelStyle}>Correo *</label>
-                  <input type="email" name="correo" value={nuevoForm.correo} onChange={handleNuevoChange} placeholder="correo@ejemplo.com" style={fieldErrors.correo ? inputErrorStyle : inputStyle} />
-                  {fieldErrors.correo && <p style={fieldErrStyle}>{fieldErrors.correo}</p>}
+                  <label style={labelStyle}>Teléfono *</label>
+                  <input type="tel" name="telefono" value={nuevoForm.telefono} onChange={handleNuevoChange} placeholder="Ej: 3001234567" style={fieldErrors.telefono ? inputErrorStyle : inputStyle} />
+                  {fieldErrors.telefono && <p style={fieldErrStyle}>{fieldErrors.telefono}</p>}
                 </div>
                 <div>
                   <label style={labelStyle}>Contraseña *</label>
@@ -475,8 +474,8 @@ export default function AliadosAdminList() {
                   {fieldErrors.password && <p style={fieldErrStyle}>{fieldErrors.password}</p>}
                 </div>
                 <div>
-                  <label style={labelStyle}>Teléfono</label>
-                  <input type="text" name="telefono" value={nuevoForm.telefono ?? ''} onChange={handleNuevoChange} placeholder="Ej: 3001234567" style={inputStyle} />
+                  <label style={labelStyle}>Correo</label>
+                  <input type="email" name="correo" value={nuevoForm.correo ?? ''} onChange={handleNuevoChange} placeholder="correo@ejemplo.com (opcional)" style={inputStyle} />
                 </div>
                 <div>
                   <label style={labelStyle}>Género</label>
