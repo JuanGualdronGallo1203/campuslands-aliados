@@ -231,7 +231,7 @@ referido
   id, nombre, segundo_nombre, apellido, segund_apellido
   telefono, edad, fecha_registro
   interes          (enum: Interesado | No interesado | Indeciso)
-  trazabilidad     (enum: En proceso | Agendado | Sandbox | Activo)
+  trazabilidad     (enum: En proceso | Agendado | Sandbox | Activo Expulsado, Retirado, Egresado)
   jornada_interes  (enum: Diurna Presencial | Nocturna Presencial | Nocturna Virtual)
   prioridad        (enum: Baja | Media | Alta | VIP)
   seguimiento (bool), contactado (bool)

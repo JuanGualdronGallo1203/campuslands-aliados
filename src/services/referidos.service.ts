@@ -89,30 +89,6 @@ export async function listarReferidos(
   }
 }
 
-async function obtenerSiguienteComercial(): Promise<number | null> {
-  const { data: comerciales, error } = await supabase
-    .from('comercial')
-    .select('id')
-    .eq('activo', true)
-    .order('id', { ascending: true })
-
-  if (error || !comerciales || comerciales.length === 0) return null
-
-  const { data: ultimoLead } = await supabase
-    .from('leads')
-    .select('comercial_id')
-    .order('id', { ascending: false })
-    .limit(1)
-    .single()
-
-  if (!ultimoLead) return comerciales[0].id
-
-  const ids = comerciales.map((c) => c.id)
-  const idx = ids.indexOf(ultimoLead.comercial_id)
-  const siguiente = ids[(idx + 1) % ids.length]
-  return siguiente
-}
-
 export async function crearReferido(
   datos: ReferidoFormData,
   codigoAliado: string
@@ -140,16 +116,11 @@ export async function crearReferido(
 
   if (refError) return { data: null, error: refError.message }
 
-  // 2. Asignar al siguiente comercial activo (round-robin)
-  const comercialId = await obtenerSiguienteComercial()
-
-  if (comercialId) {
-    const { error: leadError } = await supabase
-      .from('leads')
-      .insert({ referido_id: referido.id, comercial_id: comercialId })
-
-    if (leadError) return { data: null, error: leadError.message }
-  }
+  // 2. Asignar comercial via función SECURITY DEFINER (round-robin global)
+  const { error: asignError } = await supabase.rpc('asignar_comercial_a_referido', {
+    p_referido_id: referido.id,
+  })
+  if (asignError) return { data: null, error: asignError.message }
 
   return { data: null, error: null }
 }

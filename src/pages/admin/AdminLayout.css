@@ -1,190 +1,230 @@
+@import url('https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&f[]=satoshi@400,500,700&display=swap');
+
 .admin-shell {
   display: flex;
   min-height: 100vh;
-  background: #0d0e14;
-  font-family: system-ui, 'Segoe UI', sans-serif;
+  background-color: #070709;
+  background-image: 
+    radial-gradient(ellipse at top right, rgba(99, 102, 241, 0.08) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(255,255,255,0.01) 0%, transparent 100%);
+  font-family: 'Satoshi', system-ui, -apple-system, sans-serif;
+  color: #e5e7eb;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* ── Aside nav ── */
 .admin-aside {
-  width: 240px;
+  width: 260px;
   height: 100vh;
   height: 100dvh;
-  background: #111218;
-  border-right: 1px solid #1e2030;
+  background: rgba(11, 12, 16, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-right: 1px solid rgba(255, 255, 255, 0.04);
   display: flex;
   flex-direction: column;
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 10;
+  z-index: 40;
 }
 
 .admin-brand {
-  padding: 24px 20px 20px;
-  border-bottom: 1px solid #1e2030;
+  padding: 32px 24px 24px;
+  position: relative;
+}
+
+.admin-brand::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 24px;
+  right: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.08) 0%, transparent 100%);
 }
 
 .admin-brand h2 {
-  font-size: 16px;
-  font-weight: 700;
-  color: #fff;
+  font-family: 'Clash Display', sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: #ffffff;
   margin: 0;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.02em;
 }
 
 .admin-brand span {
-  font-size: 12px;
-  color: #6b7280;
+  font-size: 11px;
+  color: #8b8d98;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  display: block;
+  margin-top: 6px;
 }
 
 .admin-nav {
   flex: 1;
-  padding: 12px 10px;
+  padding: 24px 16px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   overflow-y: auto;
   overflow-x: hidden;
 }
 
 .admin-nav::-webkit-scrollbar {
-  width: 4px;
-}
-.admin-nav::-webkit-scrollbar-track {
-  background: transparent;
-}
-.admin-nav::-webkit-scrollbar-thumb {
-  background: #2e3040;
-  border-radius: 4px;
-}
-.admin-nav::-webkit-scrollbar-thumb:hover {
-  background: #4b5163;
+  width: 0px; /* Hide scrollbar for a cleaner look */
 }
 
 .admin-nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
   color: #9ca3af;
-  transition: all 0.15s;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
-  border: none;
-  background: none;
+  border: 1px solid transparent;
+  background: transparent;
   width: 100%;
   text-align: left;
 }
 
 .admin-nav-item:hover {
-  background: #1a1c25;
-  color: #e5e7eb;
+  background: rgba(255, 255, 255, 0.03);
+  color: #ffffff;
+  transform: translateX(4px);
 }
 
 .admin-nav-item.active {
-  background: rgba(99, 102, 241, 0.15);
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.15);
   color: #818cf8;
+  box-shadow: inset 0 0 12px rgba(99,102,241,0.05);
 }
 
 .admin-nav-item svg {
   flex-shrink: 0;
-  opacity: 0.8;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.admin-nav-item:hover svg, .admin-nav-item.active svg {
+  opacity: 1;
 }
 
 .admin-nav-section {
+  font-family: 'Clash Display', sans-serif;
   font-size: 11px;
   font-weight: 600;
   color: #4b5163;
   text-transform: uppercase;
-  letter-spacing: 0.8px;
-  padding: 16px 12px 6px;
+  letter-spacing: 0.1em;
+  padding: 24px 14px 8px;
 }
 
 .admin-aside-footer {
-  padding: 16px;
-  border-top: 1px solid #1e2030;
+  padding: 20px;
+  background: rgba(0,0,0,0.2);
+  border-top: 1px solid rgba(255,255,255,0.03);
 }
 
 .admin-user-info {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 .admin-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   background: linear-gradient(135deg, #6366f1, #7c3aed);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   color: #fff;
   flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(99,102,241,0.25);
+  font-family: 'Clash Display', sans-serif;
 }
 
 .admin-user-email {
-  font-size: 12px;
+  font-size: 13px;
   color: #9ca3af;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 500;
 }
 
 .admin-logout-btn {
   width: 100%;
-  padding: 8px 12px;
-  background: transparent;
-  border: 1px solid #1e2030;
+  padding: 10px 14px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.05);
   border-radius: 8px;
-  color: #6b7280;
+  color: #8b8d98;
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s;
-  text-align: left;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  text-align: center;
 }
 
 .admin-logout-btn:hover {
-  border-color: #374151;
-  color: #9ca3af;
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.05);
 }
 
 /* ── Contenido principal ── */
 .admin-main {
-  margin-left: 240px;
+  margin-left: 260px;
   flex: 1;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  position: relative;
 }
 
 .admin-topbar {
-  padding: 20px 32px;
-  border-bottom: 1px solid #1e2030;
-  background: #0d0e14;
+  padding: 24px 32px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  background: rgba(7, 7, 9, 0.85); /* Slightly transparent for blur */
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 30;
 }
 
 .admin-topbar h1 {
-  font-size: 20px;
-  font-weight: 600;
-  color: #fff;
+  font-family: 'Clash Display', sans-serif;
+  font-size: 26px;
+  font-weight: 500;
+  color: #ffffff;
   margin: 0;
+  letter-spacing: -0.01em;
 }
 
 .admin-topbar p {
-  font-size: 13px;
-  color: #6b7280;
-  margin: 0;
+  font-size: 14px;
+  color: #8b8d98;
+  margin: 4px 0 0 0;
+  font-weight: 400;
 }
 
 .admin-content {

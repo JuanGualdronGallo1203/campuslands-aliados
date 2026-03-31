@@ -1,6 +1,29 @@
 import { supabase } from '../lib/supabase'
 import type { LoginCredentials, RegisterCredentials, AliadoRegisterCredentials, ApiResponse } from '../types'
 
+/** Convierte un número de teléfono en un email ficticio para Supabase Auth */
+export function telefonoToEmail(telefono: string): string {
+  return `${telefono.trim().replace(/\s+/g, '')}@aliados.campuslands.co`
+}
+
+/**
+ * Resuelve el identificador de login:
+ * - Si contiene @, lo usa como email directo (admin, comercial, o aliado antiguo)
+ * - Si no, asume que es un teléfono de aliado y lo convierte al email ficticio
+ */
+export function resolveLoginEmail(input: string): string {
+  return input.includes('@') ? input.trim() : telefonoToEmail(input)
+}
+
+/**
+ * Dado un correo, busca el teléfono del aliado que lo tiene registrado.
+ * Permite que aliados nuevos entren con su gmail aunque su auth email sea el teléfono.
+ */
+export async function getTelefonoPorCorreo(correo: string): Promise<string | null> {
+  const { data } = await supabase.rpc('get_telefono_por_correo', { p_correo: correo.trim() })
+  return data ?? null
+}
+
 export async function login(credentials: LoginCredentials): Promise<ApiResponse<null>> {
   const { error } = await supabase.auth.signInWithPassword(credentials)
   return { data: null, error: error?.message ?? null }

@@ -6,6 +6,7 @@ import {
   updateAliadoDatos,
   eliminarAliado,
   crearAliado,
+  verificarTelefonoAliado,
   type AliadoAdmin,
   type Gremio,
   type NuevoAliadoData,
@@ -19,13 +20,22 @@ const inputStyle = {
   color: '#f3f4f6', outline: 'none', boxSizing: 'border-box' as const,
 }
 
+const inputErrorStyle = {
+  ...inputStyle, border: '1px solid rgba(239,68,68,0.6)',
+}
+
 const labelStyle: React.CSSProperties = {
   display: 'block', fontSize: '12px', color: '#6b7280',
   textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px',
 }
 
+const fieldErrStyle: React.CSSProperties = {
+  margin: '4px 0 0', fontSize: '12px', color: '#f87171',
+}
+
 type FormData = {
-  nombre: string; apellido: string; documento: string; fecha_nacimiento: string
+  nombre: string; segundo_nombre: string; apellido: string; segundo_apellido: string
+  documento: string; fecha_nacimiento: string
   telefono: string; ciudad: string; genero: string; dirrecion: string; barrio: string
   gremio_id: string; subgremio_id: string
 }
@@ -33,7 +43,9 @@ type FormData = {
 function toForm(a: AliadoAdmin): FormData {
   return {
     nombre: a.nombre ?? '',
+    segundo_nombre: a.segundo_nombre ?? '',
     apellido: a.apellido ?? '',
+    segundo_apellido: a.segundo_apellido ?? '',
     documento: a.documento ? String(a.documento) : '',
     fecha_nacimiento: a.fecha_nacimiento ?? '',
     telefono: a.telefono ?? '',
@@ -65,9 +77,12 @@ export default function AliadosAdminList() {
   const [showCrear, setShowCrear] = useState(false)
   const [creando, setCreando] = useState(false)
   const [crearError, setCrearError] = useState<string | null>(null)
-  const [nuevoForm, setNuevoForm] = useState<NuevoAliadoData & { subgremio_id?: number }>({
-    nombre: '', apellido: '', correo: '', password: '', telefono: '', ciudad: '',
-    gremio_id: undefined, subgremio_id: undefined,
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [nuevoForm, setNuevoForm] = useState<NuevoAliadoData>({
+    nombre: '', segundo_nombre: '', apellido: '', segundo_apellido: '',
+    documento: undefined, telefono: '', password: '',
+    correo: '', fecha_nacimiento: '', ciudad: '', barrio: '', dirrecion: '',
+    genero: undefined, gremio_id: undefined, subgremio_id: undefined,
   })
   const crearModalRef = useRef<HTMLDivElement>(null)
 
@@ -119,7 +134,9 @@ export default function AliadosAdminList() {
     const subgremioSeleccionado = gremioSeleccionado?.subgremios.find(s => s.id === Number(form.subgremio_id))
     const payload = {
       nombre: form.nombre,
+      segundo_nombre: form.segundo_nombre || undefined,
       apellido: form.apellido || undefined,
+      segundo_apellido: form.segundo_apellido || undefined,
       documento: form.documento ? Number(form.documento) : undefined,
       fecha_nacimiento: form.fecha_nacimiento || null,
       telefono: form.telefono || undefined,
@@ -165,30 +182,70 @@ export default function AliadosAdminList() {
 
   function handleNuevoChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
     const { name, value } = e.target
+    if (fieldErrors[name]) setFieldErrors(prev => { const n = { ...prev }; delete n[name]; return n })
     setNuevoForm(prev => {
       if (name === 'gremio_id') return { ...prev, gremio_id: value ? Number(value) : undefined, subgremio_id: undefined }
       if (name === 'subgremio_id') return { ...prev, subgremio_id: value ? Number(value) : undefined }
+      if (name === 'documento') return { ...prev, documento: value ? Number(value) : undefined }
       return { ...prev, [name]: value }
     })
   }
 
   async function handleCrear() {
-    if (!nuevoForm.nombre.trim() || !nuevoForm.correo.trim() || !nuevoForm.password.trim()) {
-      setCrearError('Nombre, correo y contraseña son obligatorios.')
-      return
+    const errs: Record<string, string> = {}
+    const telefonoRegex = /^[0-9]{7,15}$/
+
+    if (!nuevoForm.nombre.trim()) errs.nombre = 'El nombre es obligatorio.'
+    if (!nuevoForm.telefono.trim()) {
+      errs.telefono = 'El teléfono es obligatorio.'
+    } else if (!telefonoRegex.test(nuevoForm.telefono.trim())) {
+      errs.telefono = 'Ingresa un número de teléfono válido (solo dígitos).'
     }
-    if (nuevoForm.password.length < 8) {
-      setCrearError('La contraseña debe tener al menos 8 caracteres.')
-      return
+    if (!nuevoForm.password.trim()) {
+      errs.password = 'La contraseña es obligatoria.'
+    } else if (nuevoForm.password.length < 8) {
+      errs.password = 'Mínimo 8 caracteres.'
     }
+    if (nuevoForm.documento !== undefined && nuevoForm.documento !== null) {
+      if (isNaN(Number(nuevoForm.documento)) || Number(nuevoForm.documento) <= 0) {
+        errs.documento = 'Ingresa un número de documento válido.'
+      }
+    }
+
+    if (Object.keys(errs).length > 0) { setFieldErrors(errs); return }
+
+    // Verificar teléfono duplicado antes de llamar la Edge Function
     setCreando(true)
     setCrearError(null)
+    setFieldErrors({})
+    const telefonoExiste = await verificarTelefonoAliado(nuevoForm.telefono.trim())
+    if (telefonoExiste) {
+      setFieldErrors({ telefono: 'Este teléfono ya está registrado.' })
+      setCreando(false)
+      return
+    }
+
     const { data, error } = await crearAliado(nuevoForm)
     setCreando(false)
-    if (error) { setCrearError(error); return }
+    if (error) {
+      if (error.toLowerCase().includes('already registered') || error.toLowerCase().includes('already been registered')) {
+        setFieldErrors({ telefono: 'Este teléfono ya está registrado.' })
+      } else if (error.toLowerCase().includes('password')) {
+        setFieldErrors({ password: error })
+      } else {
+        setCrearError(error)
+      }
+      return
+    }
     if (data) setAliados(prev => [data, ...prev])
     setShowCrear(false)
-    setNuevoForm({ nombre: '', apellido: '', correo: '', password: '', telefono: '', ciudad: '', gremio_id: undefined, subgremio_id: undefined })
+    setFieldErrors({})
+    setNuevoForm({
+      nombre: '', segundo_nombre: '', apellido: '', segundo_apellido: '',
+      documento: undefined, telefono: '', password: '',
+      correo: '', fecha_nacimiento: '', ciudad: '', barrio: '', dirrecion: '',
+      genero: undefined, gremio_id: undefined, subgremio_id: undefined,
+    })
     setCrearError(null)
   }
 
@@ -371,7 +428,7 @@ export default function AliadosAdminList() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
               <h2 style={{ margin: 0, fontSize: '18px', color: '#f3f4f6', fontWeight: 700 }}>Nuevo Aliado</h2>
               <button
-                onClick={() => { setShowCrear(false); setCrearError(null) }}
+                onClick={() => { setShowCrear(false); setCrearError(null); setFieldErrors({}) }}
                 style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '22px', cursor: 'pointer', lineHeight: 1 }}
               >
                 ×
@@ -382,28 +439,64 @@ export default function AliadosAdminList() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
                 <div>
                   <label style={labelStyle}>Nombre *</label>
-                  <input type="text" name="nombre" value={nuevoForm.nombre} onChange={handleNuevoChange} placeholder="Ej: María" style={inputStyle} />
+                  <input type="text" name="nombre" value={nuevoForm.nombre} onChange={handleNuevoChange} placeholder="Ej: María" style={fieldErrors.nombre ? inputErrorStyle : inputStyle} />
+                  {fieldErrors.nombre && <p style={fieldErrStyle}>{fieldErrors.nombre}</p>}
+                </div>
+                <div>
+                  <label style={labelStyle}>Segundo nombre</label>
+                  <input type="text" name="segundo_nombre" value={nuevoForm.segundo_nombre ?? ''} onChange={handleNuevoChange} placeholder="Ej: Camila" style={inputStyle} />
                 </div>
                 <div>
                   <label style={labelStyle}>Apellido</label>
                   <input type="text" name="apellido" value={nuevoForm.apellido ?? ''} onChange={handleNuevoChange} placeholder="Ej: García" style={inputStyle} />
                 </div>
                 <div>
-                  <label style={labelStyle}>Correo *</label>
-                  <input type="email" name="correo" value={nuevoForm.correo} onChange={handleNuevoChange} placeholder="correo@ejemplo.com" style={inputStyle} />
+                  <label style={labelStyle}>Segundo apellido</label>
+                  <input type="text" name="segundo_apellido" value={nuevoForm.segundo_apellido ?? ''} onChange={handleNuevoChange} placeholder="Ej: López" style={inputStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Documento</label>
+                  <input type="number" name="documento" value={nuevoForm.documento ?? ''} onChange={handleNuevoChange} placeholder="Ej: 1234567890" style={fieldErrors.documento ? inputErrorStyle : inputStyle} />
+                  {fieldErrors.documento && <p style={fieldErrStyle}>{fieldErrors.documento}</p>}
+                </div>
+                <div>
+                  <label style={labelStyle}>Fecha nacimiento</label>
+                  <input type="date" name="fecha_nacimiento" value={nuevoForm.fecha_nacimiento ?? ''} onChange={handleNuevoChange} style={inputStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Teléfono *</label>
+                  <input type="tel" name="telefono" value={nuevoForm.telefono} onChange={handleNuevoChange} placeholder="Ej: 3001234567" style={fieldErrors.telefono ? inputErrorStyle : inputStyle} />
+                  {fieldErrors.telefono && <p style={fieldErrStyle}>{fieldErrors.telefono}</p>}
                 </div>
                 <div>
                   <label style={labelStyle}>Contraseña *</label>
-                  <input type="password" name="password" value={nuevoForm.password} onChange={handleNuevoChange} placeholder="Contraseña inicial" style={inputStyle} />
+                  <input type="password" name="password" value={nuevoForm.password} onChange={handleNuevoChange} placeholder="Contraseña inicial" style={fieldErrors.password ? inputErrorStyle : inputStyle} />
+                  {fieldErrors.password && <p style={fieldErrStyle}>{fieldErrors.password}</p>}
                 </div>
                 <div>
-                  <label style={labelStyle}>Teléfono</label>
-                  <input type="text" name="telefono" value={nuevoForm.telefono ?? ''} onChange={handleNuevoChange} placeholder="Ej: 3001234567" style={inputStyle} />
+                  <label style={labelStyle}>Correo</label>
+                  <input type="email" name="correo" value={nuevoForm.correo ?? ''} onChange={handleNuevoChange} placeholder="correo@ejemplo.com (opcional)" style={inputStyle} />
+                </div>
+                <div>
+                  <label style={labelStyle}>Género</label>
+                  <select name="genero" value={nuevoForm.genero ?? ''} onChange={handleNuevoChange} style={inputStyle}>
+                    <option value="">Seleccionar...</option>
+                    {GENEROS.map(g => <option key={g} value={g}>{g}</option>)}
+                  </select>
                 </div>
                 <div>
                   <label style={labelStyle}>Ciudad</label>
                   <input type="text" name="ciudad" value={nuevoForm.ciudad ?? ''} onChange={handleNuevoChange} placeholder="Ej: Bucaramanga" style={inputStyle} />
                 </div>
+                <div>
+                  <label style={labelStyle}>Barrio</label>
+                  <input type="text" name="barrio" value={nuevoForm.barrio ?? ''} onChange={handleNuevoChange} placeholder="Ej: El Prado" style={inputStyle} />
+                </div>
+              </div>
+
+              <div>
+                <label style={labelStyle}>Dirección</label>
+                <input type="text" name="dirrecion" value={nuevoForm.dirrecion ?? ''} onChange={handleNuevoChange} placeholder="Ej: Calle 45 # 12-34" style={inputStyle} />
               </div>
 
               <div>
@@ -440,7 +533,7 @@ export default function AliadosAdminList() {
 
             <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
               <button
-                onClick={() => { setShowCrear(false); setCrearError(null) }}
+                onClick={() => { setShowCrear(false); setCrearError(null); setFieldErrors({}) }}
                 style={{ flex: 1, padding: '10px', background: 'none', border: '1px solid #2e3040', borderRadius: '8px', color: '#9ca3af', fontSize: '14px', cursor: 'pointer' }}
               >
                 Cancelar
@@ -526,9 +619,11 @@ export default function AliadosAdminList() {
             {!editando && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 {[
+                  { label: 'Segundo nombre',   value: selected.segundo_nombre },
+                  { label: 'Segundo apellido', value: selected.segundo_apellido },
+                  { label: 'Documento',        value: selected.documento },
                   { label: 'Correo',           value: selected.correo },
                   { label: 'Teléfono',         value: selected.telefono },
-                  { label: 'Documento',        value: selected.documento },
                   { label: 'Fecha nacimiento', value: selected.fecha_nacimiento },
                   { label: 'Género',           value: selected.genero },
                   { label: 'Ciudad',           value: selected.ciudad },
@@ -557,8 +652,16 @@ export default function AliadosAdminList() {
                     <input type="text" name="nombre" value={form.nombre} onChange={handleChange} required style={inputStyle} />
                   </div>
                   <div>
+                    <label style={labelStyle}>Segundo nombre</label>
+                    <input type="text" name="segundo_nombre" value={form.segundo_nombre} onChange={handleChange} style={inputStyle} />
+                  </div>
+                  <div>
                     <label style={labelStyle}>Apellido</label>
                     <input type="text" name="apellido" value={form.apellido} onChange={handleChange} style={inputStyle} />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Segundo apellido</label>
+                    <input type="text" name="segundo_apellido" value={form.segundo_apellido} onChange={handleChange} style={inputStyle} />
                   </div>
                   <div>
                     <label style={labelStyle}>Documento</label>

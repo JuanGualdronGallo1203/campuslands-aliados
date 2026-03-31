@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { resolveLoginEmail, getTelefonoPorCorreo, telefonoToEmail } from '../../services/auth.service'
 import { ROUTES } from '../../constants/routes'
 import heroCube from '../../assets/hero.png'
 import './Login.css'
@@ -8,7 +9,7 @@ import './Login.css'
 export default function Login() {
   const { user, signIn, loading } = useAuth()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ email: '', password: '' })
+  const [form, setForm] = useState({ identifier: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -28,9 +29,23 @@ export default function Login() {
     e.preventDefault()
     setError(null)
 
-    const { error: authError } = await signIn(form.email, form.password)
+    const isEmail = form.identifier.includes('@')
+    const loginEmail = resolveLoginEmail(form.identifier)
+
+    let { error: authError } = await signIn(loginEmail, form.password)
+
+    // Fallback: si entró con correo (gmail) y falló, busca si ese correo
+    // pertenece a un aliado cuyo auth email es su teléfono
+    if (authError && isEmail) {
+      const telefono = await getTelefonoPorCorreo(form.identifier)
+      if (telefono) {
+        const retry = await signIn(telefonoToEmail(telefono), form.password)
+        authError = retry.error
+      }
+    }
+
     if (authError) {
-      setError(authError)
+      setError('Credenciales incorrectas. Verifica tu teléfono/correo y contraseña.')
       return
     }
     // Navigation is handled by the useEffect above once AuthContext updates
@@ -70,18 +85,18 @@ export default function Login() {
           <p className="login-subtitle">Ingresa tus datos para continuar.</p>
 
           <form onSubmit={handleSubmit}>
-            {/* Email */}
+            {/* Teléfono o correo */}
             <div className="login-field">
-              <label htmlFor="email">Email</label>
+              <label htmlFor="identifier">Teléfono o correo</label>
               <div className="input-wrap">
                 <input
-                  id="email"
-                  type="email"
-                  placeholder="tu@email.com"
-                  value={form.email}
-                  onChange={e => setForm(prev => ({ ...prev, email: e.target.value }))}
+                  id="identifier"
+                  type="text"
+                  placeholder="3001234567 o tu@email.com"
+                  value={form.identifier}
+                  onChange={e => setForm(prev => ({ ...prev, identifier: e.target.value }))}
                   required
-                  autoComplete="email"
+                  autoComplete="username"
                 />
               </div>
             </div>
