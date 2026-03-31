@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { resolveLoginEmail, getTelefonoPorCorreo, telefonoToEmail } from '../../services/auth.service'
+import { resolveLoginEmail, getTelefonoPorCorreo, getCorreoPorTelefono, telefonoToEmail } from '../../services/auth.service'
 import { ROUTES } from '../../constants/routes'
 import heroCube from '../../assets/hero.png'
 import './Login.css'
@@ -34,12 +34,22 @@ export default function Login() {
 
     let { error: authError } = await signIn(loginEmail, form.password)
 
-    // Fallback: si entró con correo (gmail) y falló, busca si ese correo
-    // pertenece a un aliado cuyo auth email es su teléfono
+    // Fallback A: entró con correo real y falló → busca si ese correo
+    // pertenece a un aliado cuyo auth email sigue siendo su teléfono
     if (authError && isEmail) {
       const telefono = await getTelefonoPorCorreo(form.identifier)
       if (telefono) {
         const retry = await signIn(telefonoToEmail(telefono), form.password)
+        authError = retry.error
+      }
+    }
+
+    // Fallback B: entró con teléfono y falló → el aliado pudo haber
+    // actualizado su auth email a su correo real
+    if (authError && !isEmail) {
+      const correo = await getCorreoPorTelefono(form.identifier)
+      if (correo) {
+        const retry = await signIn(correo, form.password)
         authError = retry.error
       }
     }
