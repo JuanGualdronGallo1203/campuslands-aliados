@@ -1,42 +1,54 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { determinarRol } from '../../services/auth.service'
+import { resolveLoginEmail, getTelefonoPorCorreo, telefonoToEmail } from '../../services/auth.service'
 import { ROUTES } from '../../constants/routes'
 import heroCube from '../../assets/hero.png'
 import './Login.css'
 
 export default function Login() {
-  const { signIn, loading } = useAuth()
+  const { user, signIn, loading } = useAuth()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ email: '', password: '' })
+  const [form, setForm] = useState({ identifier: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Redirect once AuthContext has fully resolved the user + role
+  useEffect(() => {
+    if (!user || loading) return
+    if (user.rol === 'administrador') navigate(ROUTES.ADMIN, { replace: true })
+    else if (user.rol === 'aliado') navigate(ROUTES.ALIADO_DASHBOARD, { replace: true })
+    else if (user.rol === 'comercial') navigate(ROUTES.COMERCIAL_LEADS_CONTACTADOS, { replace: true })
+    else {
+      // Autenticado pero sin perfil en ninguna tabla de rol
+      setError('Cuenta sin acceso configurado. Contacta al administrador.')
+    }
+  }, [user, loading, navigate])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
 
-    // Paso 1: autenticar — signIn devuelve el userId directamente para no leer estado stale
-    const { error: authError, userId } = await signIn(form.email, form.password)
-    if (authError || !userId) {
-      setError(authError ?? 'No se pudo obtener la sesión.')
+    const isEmail = form.identifier.includes('@')
+    const loginEmail = resolveLoginEmail(form.identifier)
+
+    let { error: authError } = await signIn(loginEmail, form.password)
+
+    // Fallback: si entró con correo (gmail) y falló, busca si ese correo
+    // pertenece a un aliado cuyo auth email es su teléfono
+    if (authError && isEmail) {
+      const telefono = await getTelefonoPorCorreo(form.identifier)
+      if (telefono) {
+        const retry = await signIn(telefonoToEmail(telefono), form.password)
+        authError = retry.error
+      }
+    }
+
+    if (authError) {
+      setError('Credenciales incorrectas. Verifica tu teléfono/correo y contraseña.')
       return
     }
-
-    // Paso 2: consultar en qué tabla de roles existe este usuario
-    const rol = await determinarRol(userId)
-
-    // Paso 3: redirigir según el rol encontrado
-    if (rol === 'administrador') {
-      navigate(ROUTES.ADMIN)
-    } else if (rol === 'aliado') {
-      navigate(ROUTES.ALIADO_DASHBOARD)
-    } else if (rol === 'comercial') {
-      navigate(ROUTES.COMERCIAL_LEADS)
-    } else {
-      setError('Tu cuenta no tiene un rol asignado. Contacta al administrador.')
-    }
+    // Navigation is handled by the useEffect above once AuthContext updates
   }
 
   return (
@@ -73,18 +85,18 @@ export default function Login() {
           <p className="login-subtitle">Ingresa tus datos para continuar.</p>
 
           <form onSubmit={handleSubmit}>
-            {/* Email */}
+            {/* Teléfono o correo */}
             <div className="login-field">
-              <label htmlFor="email">Email</label>
+              <label htmlFor="identifier">Teléfono o correo</label>
               <div className="input-wrap">
                 <input
-                  id="email"
-                  type="email"
-                  placeholder="tu@email.com"
-                  value={form.email}
-                  onChange={e => setForm(prev => ({ ...prev, email: e.target.value }))}
+                  id="identifier"
+                  type="text"
+                  placeholder="3001234567 o tu@email.com"
+                  value={form.identifier}
+                  onChange={e => setForm(prev => ({ ...prev, identifier: e.target.value }))}
                   required
-                  autoComplete="email"
+                  autoComplete="username"
                 />
               </div>
             </div>

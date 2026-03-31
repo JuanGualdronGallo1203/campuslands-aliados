@@ -2,7 +2,7 @@ export interface User {
   id: string
   email: string
   nombre?: string
-  rol: 'admin' | 'usuario'
+  rol: 'administrador' | 'aliado' | 'comercial' | 'usuario'
 }
 
 export interface AuthState {
@@ -22,9 +22,12 @@ export interface RegisterCredentials extends LoginCredentials {
 
 // Datos del formulario de registro para el rol Aliado
 export interface AliadoRegisterCredentials {
-  correo: string
+  telefono: string
   password: string
   nombre: string
   apellido: string
-  telefono?: string
+  correo?: string
+  segundo_nombre?: string
+  segundo_apellido?: string
+  documento?: string
 }

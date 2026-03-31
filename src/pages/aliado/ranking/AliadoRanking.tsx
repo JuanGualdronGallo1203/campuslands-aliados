@@ -7,93 +7,163 @@ const MESES_LARGO = [
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ]
 
-const MEDALLA: Record<number, { color: string; label: string }> = {
-  1: { color: '#f59e0b', label: '🥇' },
-  2: { color: '#9ca3af', label: '🥈' },
-  3: { color: '#b45309', label: '🥉' },
-}
 
-function PodiumCard({ row }: { row: RankingRow }) {
-  const medalla = MEDALLA[row.puesto]
+
+
+
+function Podio({ top3 }: { top3: RankingRow[] }) {
+  if (top3.length === 0) return null
+  
+  // order 2, 1, 3 for visual presentation
+  const ordered = []
+  if (top3[1]) ordered.push(top3[1])
+  if (top3[0]) ordered.push(top3[0])
+  if (top3[2]) ordered.push(top3[2])
+
+  const heightMap: Record<number, string> = { 1: '170px', 2: '120px', 3: '90px' }
+  const colorMap: Record<number, string> = { 1: '#f59e0b', 2: '#e2e8f0', 3: '#d97706' }
+
   return (
-    <div style={{
-      background: '#1a1c25',
-      borderRadius: '12px',
-      padding: '20px',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '14px',
-      border: `1px solid ${medalla.color}40`,
-    }}>
-      <div style={{
-        width: '40px',
-        height: '40px',
-        borderRadius: '50%',
-        background: `${medalla.color}20`,
-        border: `2px solid ${medalla.color}`,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: '18px',
-        flexShrink: 0,
-      }}>
-        {medalla.label}
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ color: '#fff', fontWeight: 600, margin: 0, fontSize: '15px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {row.nombre} {row.apellido ?? ''}
-        </p>
-        <p style={{ color: '#6b7280', fontSize: '12px', margin: '2px 0 0' }}>Puesto #{row.puesto}</p>
-      </div>
-      <p style={{ color: medalla.color, fontWeight: 700, fontSize: '16px', margin: 0, flexShrink: 0 }}>
-        ${row.ganancia_mes.toLocaleString('es-CO')}
-      </p>
+    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '20px', height: '340px', paddingBottom: '10px', perspective: '1000px' }}>
+      <style>{`
+        @keyframes crownFloat {
+          0% { transform: translateY(0px) scale(1); filter: drop-shadow(0px 4px 12px rgba(245,158,11,0.4)); }
+          50% { transform: translateY(-10px) scale(1.05); filter: drop-shadow(0px 16px 28px rgba(245,158,11,0.9)); }
+          100% { transform: translateY(0px) scale(1); filter: drop-shadow(0px 4px 12px rgba(245,158,11,0.4)); }
+        }
+        @keyframes pillarRise {
+          from { transform: translateY(40px); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
+        }
+        .podium-pillar {
+          animation: pillarRise 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+        }
+        .podium-pillar-delay-1 { animation-delay: 0.2s; }
+        .podium-pillar-delay-2 { animation-delay: 0.1s; }
+        .podium-pillar-delay-3 { animation-delay: 0.3s; }
+        
+        .rank-row-hover:hover {
+          transform: translateX(8px) scale(1.01);
+          background: rgba(255,255,255,0.04) !important;
+          border-color: rgba(255,255,255,0.1) !important;
+          box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+      `}</style>
+
+      {ordered.map(r => {
+         const isFirst = r.puesto === 1
+         const col = colorMap[r.puesto]
+         return (
+           <div key={r.aliado_id} className={`podium-pillar podium-pillar-delay-${r.puesto}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', zIndex: isFirst ? 10 : 1 }}>
+             {isFirst && (
+               <div style={{ animation: 'crownFloat 3s ease-in-out infinite', marginBottom: '-12px' }}>
+                 <svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 24 24" fill="rgba(245,158,11,0.15)" stroke="#f59e0b" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                   <path d="M2 4L3.89 16H20.1L22 4L16 9L12 2L8 9L2 4Z"></path>
+                   <line x1="4.5" y1="20" x2="19.5" y2="20"></line>
+                 </svg>
+               </div>
+             )}
+             
+             <div style={{ textAlign: 'center', maxWidth: '120px' }}>
+               <div style={{ 
+                 width: isFirst ? '64px' : '52px', 
+                 height: isFirst ? '64px' : '52px', 
+                 borderRadius: '50%', 
+                 background: `linear-gradient(135deg, ${col}30 0%, transparent 100%)`,
+                 border: `2px solid ${col}`, 
+                 display: 'flex', alignItems: 'center', justifyContent: 'center', 
+                 margin: '0 auto 12px', color: col, 
+                 fontSize: isFirst ? '26px' : '20px', fontWeight: '800', 
+                 boxShadow: `0 0 24px ${col}50, inset 0 0 12px ${col}40`, 
+                 backdropFilter: 'blur(8px)',
+                 fontFamily: '"Clash Display", sans-serif'
+               }}>
+                  {r.puesto}
+               </div>
+               <p style={{ margin: 0, color: '#ffffff', fontSize: '14px', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: '0.2px' }}>{r.nombre}</p>
+             </div>
+
+             <div style={{ 
+               width: isFirst ? '120px' : '100px', 
+               height: heightMap[r.puesto], 
+               background: `linear-gradient(to top, rgba(0,0,0,0.6) 0%, ${col}20 80%, ${col}40 100%)`, 
+               borderTop: `4px solid ${col}`,
+               borderLeft: `1px solid ${col}30`,
+               borderRight: `1px solid ${col}30`,               
+               borderTopLeftRadius: '16px', borderTopRightRadius: '16px', 
+               boxShadow: `0 -20px 50px -10px ${col}40, inset 0 2px 20px ${col}30`,
+               display: 'flex',
+               justifyContent: 'center',
+               paddingTop: '16px',
+               position: 'relative',
+               overflow: 'hidden'
+             }}>
+               {/* 3D Glass Reflection */}
+               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 40%)'}} />
+               
+               <span style={{ color: col, fontWeight: 700, fontSize: isFirst ? '16px' : '14px', position: 'relative', zIndex: 2, letterSpacing: '0.5px' }}>
+                 ${r.ganancia_mes.toLocaleString('es-CO')}
+               </span>
+             </div>
+           </div>
+         )
+      })}
     </div>
   )
 }
 
-function RankRow({ row, esYo }: { row: RankingRow; esYo: boolean }) {
+function RankRow({ row, esYo, displayPuesto }: { row: RankingRow; esYo: boolean; displayPuesto?: number }) {
+  const p = displayPuesto ?? row.puesto;
   return (
-    <div style={{
+    <div className="rank-row-hover" style={{
       display: 'flex',
       alignItems: 'center',
-      gap: '14px',
-      padding: '12px 16px',
-      borderRadius: '10px',
-      background: esYo ? 'rgba(99,102,241,0.12)' : 'transparent',
-      border: esYo ? '1px solid rgba(99,102,241,0.35)' : '1px solid transparent',
-      transition: 'background 0.2s',
+      gap: '16px',
+      padding: '14px 20px',
+      borderRadius: '14px',
+      background: esYo ? 'rgba(99,102,241,0.15)' : 'rgba(255,255,255,0.01)',
+      border: esYo ? '1px solid rgba(99,102,241,0.5)' : '1px solid rgba(255,255,255,0.03)',
+      transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+      cursor: 'default',
+      position: 'relative',
+      overflow: 'hidden'
     }}>
+      {esYo && <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '4px', background: '#818cf8', boxShadow: '0 0 16px #818cf8' }} />}
+
       <span style={{
-        width: '28px',
+        width: '32px',
         textAlign: 'center',
-        color: esYo ? '#818cf8' : '#4b5163',
+        color: esYo ? '#818cf8' : '#6b7280',
         fontWeight: 700,
-        fontSize: '14px',
+        fontSize: '15px',
         flexShrink: 0,
+        fontFamily: '"Clash Display", sans-serif'
       }}>
-        #{row.puesto}
+        #{p}
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{
-          color: esYo ? '#e0e7ff' : '#d1d5db',
-          fontWeight: esYo ? 600 : 400,
+          color: esYo ? '#ffffff' : '#d1d5db',
+          fontWeight: esYo ? 600 : 500,
           margin: 0,
-          fontSize: '14px',
+          fontSize: '15px',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
+          letterSpacing: '0.2px'
         }}>
           {row.nombre} {row.apellido ?? ''}
-          {esYo && <span style={{ marginLeft: '8px', fontSize: '11px', color: '#818cf8', background: 'rgba(99,102,241,0.2)', padding: '1px 7px', borderRadius: '20px' }}>Tú</span>}
+          {esYo && <span style={{ marginLeft: '12px', fontSize: '10px', color: '#fff', background: 'linear-gradient(135deg, #6366f1, #818cf8)', padding: '3px 10px', borderRadius: '20px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', boxShadow: '0 0 10px rgba(99,102,241,0.5)' }}>Tú</span>}
         </p>
       </div>
       <p style={{
-        color: esYo ? '#818cf8' : '#6b7280',
-        fontWeight: esYo ? 700 : 400,
-        fontSize: '14px',
+        color: esYo ? '#a5b4fc' : '#9ca3af',
+        fontWeight: esYo ? 700 : 500,
+        fontSize: '15px',
         margin: 0,
         flexShrink: 0,
+        fontFamily: '"Clash Display", sans-serif',
+        letterSpacing: '0.5px'
       }}>
         ${row.ganancia_mes.toLocaleString('es-CO')}
       </p>
@@ -153,44 +223,41 @@ export default function AliadoRanking() {
         </div>
       </div>
 
-      <div className="admin-content" style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '640px' }}>
+      <div className="admin-content" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: '32px', alignItems: 'start' }}>
 
-        {/* Podio top 3 */}
+        {/* Lado izquierdo: Podio */}
         {podium.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <p style={{ color: '#6b7280', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px', margin: 0 }}>Podio</p>
-            {podium.map(r => <PodiumCard key={r.aliado_id} row={r} />)}
+          <div style={{ background: 'rgba(255,255,255,0.02)', padding: '40px', borderRadius: '24px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
+            <h2 style={{ color: '#fff', fontSize: '20px', fontWeight: 600, margin: '0 0 48px', textAlign: 'center', letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: '"Clash Display", sans-serif' }}>Podio Mensual</h2>
+            <Podio top3={podium} />
           </div>
         )}
 
-        {/* Posiciones 4-10 */}
-        {resto.length > 0 && (
-          <div style={{ background: '#1a1c25', borderRadius: '12px', padding: '8px' }}>
-            {resto.map((r) => (
-              <RankRow key={r.aliado_id} row={r} esYo={r.aliado_id === aliadoId} />
-            ))}
-          </div>
-        )}
-
-        {/* Mi puesto si estoy fuera del top 10 */}
-        {!yoEnTop10 && miPuesto && (
-          <>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div style={{ flex: 1, height: '1px', background: '#2e3040' }} />
-              <span style={{ color: '#4b5163', fontSize: '12px' }}>···</span>
-              <div style={{ flex: 1, height: '1px', background: '#2e3040' }} />
+        {/* Lado derecho: Tabla 4 al 10 + Yo */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {resto.length > 0 && (
+            <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '20px', padding: '12px', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
+              {resto.map((r) => (
+                <RankRow key={r.aliado_id} row={r} esYo={r.aliado_id === aliadoId} />
+              ))}
             </div>
-            <div style={{ background: '#1a1c25', borderRadius: '12px', padding: '8px' }}>
-              <RankRow row={miPuesto} esYo />
-            </div>
-          </>
-        )}
+          )}
 
-        {top10.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '48px 0' }}>
-            <p style={{ color: '#4b5163', fontSize: '14px' }}>Aún no hay comisiones registradas este mes.</p>
-          </div>
-        )}
+          {/* Mi puesto si estoy fuera del top 10 */}
+          {!yoEnTop10 && miPuesto && (
+            <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '20px', padding: '12px', boxShadow: '0 0 24px rgba(99,102,241,0.15)' }}>
+              <p style={{ color: '#8b8d98', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 8px 16px', fontWeight: 600 }}>Tu posición actual</p>
+              <RankRow row={miPuesto} esYo displayPuesto={11} />
+            </div>
+          )}
+
+          {top10.length === 0 && (
+            <div style={{ textAlign: 'center', padding: '48px 0', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '20px', background: 'rgba(255,255,255,0.02)' }}>
+              <p style={{ color: '#4b5163', fontSize: '14px' }}>Aún no hay comisiones registradas este mes.</p>
+            </div>
+          )}
+        </div>
+
       </div>
     </>
   )

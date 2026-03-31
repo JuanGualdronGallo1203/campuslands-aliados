@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
+import { determinarRol } from '../services/auth.service'
 import type { AuthState } from '../types'
 
 interface AuthContextValue extends AuthState {
@@ -17,33 +18,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     error: null,
   })
 
+  // Ref para saber qué usuario ya está cargado sin depender del estado de React
+  const loadedUserIdRef = useRef<string | null>(null)
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setState(prev => ({
-        ...prev,
-        user: session?.user
-          ? { id: session.user.id, email: session.user.email!, rol: 'usuario' }
-          : null,
-        loading: false,
-      }))
+    let active = true
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return
+      if (event === 'TOKEN_REFRESHED') return
+      if (event === 'SIGNED_IN' && session?.user.id === loadedUserIdRef.current) return
+
+      // El callback debe ser síncrono para no bloquear el lock interno de Supabase.
+      // Diferimos el trabajo async al siguiente tick para evitar deadlocks.
+      setTimeout(async () => {
+        if (!active) return
+
+        setState(prev => ({ ...prev, loading: true }))
+
+        try {
+          if (session?.user) {
+            const rol = await determinarRol(session.user.id)
+            if (!active) return
+            loadedUserIdRef.current = session.user.id
+            setState({
+              user: { id: session.user.id, email: session.user.email!, rol: rol ?? 'usuario' },
+              loading: false,
+              error: null,
+            })
+          } else {
+            loadedUserIdRef.current = null
+            setState({ user: null, loading: false, error: null })
+          }
+        } catch {
+          if (!active) return
+          loadedUserIdRef.current = null
+          setState({ user: null, loading: false, error: null })
+          supabase.auth.signOut()
+        }
+      }, 0)
     })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setState(prev => ({
-        ...prev,
-        user: session?.user
-          ? { id: session.user.id, email: session.user.email!, rol: 'usuario' }
-          : null,
-      }))
-    })
-
-    return () => subscription.unsubscribe()
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
   }, [])
 
   async function signIn(email: string, password: string): Promise<{ error: string | null; userId: string | null }> {
-    setState(prev => ({ ...prev, loading: true, error: null }))
+    setState(prev => ({ ...prev, error: null }))
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    setState(prev => ({ ...prev, loading: false, error: error?.message ?? null }))
+    if (error) {
+      setState(prev => ({ ...prev, loading: false, error: error.message }))
+    }
     return { error: error?.message ?? null, userId: data.user?.id ?? null }
   }
 

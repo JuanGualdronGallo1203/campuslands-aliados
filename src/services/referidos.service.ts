@@ -13,9 +13,11 @@ export interface Referido {
   trazabilidad?: string
   jornada_interes?: string
   seguimiento: boolean
+  contactado: boolean
   comentarios?: string
   codigo_aliado?: string
   telefono?: string
+  nombre_comercial?: string
 }
 
 export interface ReferidoFormData {
@@ -41,14 +43,23 @@ const PAGE_SIZE = 50
 export async function listarReferidos(
   codigoAliado: string,
   page: number,
-  search: string
+  search: string,
+  filtroTrazabilidad?: string,
+  filtroInteres?: string,
+  filtroContactado?: boolean | null
 ): Promise<ApiResponse<ReferidosPage>> {
   const from = page * PAGE_SIZE
   const to = from + PAGE_SIZE - 1
 
   let query = supabase
     .from('referido')
-    .select('*', { count: 'exact' })
+    .select(
+      `id, nombre, segundo_nombre, apellido, segund_apellido, edad, fecha_registro,
+       interes, trazabilidad, jornada_interes, seguimiento, contactado, comentarios,
+       codigo_aliado, telefono,
+       leads(comercial_id, comercial(nombre, apellido))`,
+      { count: 'exact' }
+    )
     .eq('codigo_aliado', codigoAliado)
     .order('fecha_registro', { ascending: false })
     .range(from, to)
@@ -56,36 +67,26 @@ export async function listarReferidos(
   if (search.trim()) {
     query = query.or(`nombre.ilike.%${search}%,apellido.ilike.%${search}%`)
   }
+  if (filtroTrazabilidad) query = query.eq('trazabilidad', filtroTrazabilidad)
+  if (filtroInteres) query = query.eq('interes', filtroInteres)
+  if (filtroContactado !== null && filtroContactado !== undefined) {
+    query = query.eq('contactado', filtroContactado)
+  }
 
   const { data, error, count } = await query
+
+  const referidos = (data ?? []).map((r: any) => ({
+    ...r,
+    nombre_comercial: r.leads?.[0]?.comercial
+      ? `${r.leads[0].comercial.nombre} ${r.leads[0].comercial.apellido ?? ''}`.trim()
+      : undefined,
+    leads: undefined,
+  }))
+
   return {
-    data: { data: (data as Referido[]) ?? [], total: count ?? 0 },
+    data: { data: referidos as Referido[], total: count ?? 0 },
     error: error?.message ?? null,
   }
-}
-
-async function obtenerSiguienteComercial(): Promise<number | null> {
-  const { data: comerciales, error } = await supabase
-    .from('comercial')
-    .select('id')
-    .eq('activo', true)
-    .order('id', { ascending: true })
-
-  if (error || !comerciales || comerciales.length === 0) return null
-
-  const { data: ultimoLead } = await supabase
-    .from('leads')
-    .select('comercial_id')
-    .order('id', { ascending: false })
-    .limit(1)
-    .single()
-
-  if (!ultimoLead) return comerciales[0].id
-
-  const ids = comerciales.map((c) => c.id)
-  const idx = ids.indexOf(ultimoLead.comercial_id)
-  const siguiente = ids[(idx + 1) % ids.length]
-  return siguiente
 }
 
 export async function crearReferido(
@@ -115,16 +116,11 @@ export async function crearReferido(
 
   if (refError) return { data: null, error: refError.message }
 
-  // 2. Asignar al siguiente comercial activo (round-robin)
-  const comercialId = await obtenerSiguienteComercial()
-
-  if (comercialId) {
-    const { error: leadError } = await supabase
-      .from('leads')
-      .insert({ referido_id: referido.id, comercial_id: comercialId })
-
-    if (leadError) return { data: null, error: leadError.message }
-  }
+  // 2. Asignar comercial via función SECURITY DEFINER (round-robin global)
+  const { error: asignError } = await supabase.rpc('asignar_comercial_a_referido', {
+    p_referido_id: referido.id,
+  })
+  if (asignError) return { data: null, error: asignError.message }
 
   return { data: null, error: null }
 }

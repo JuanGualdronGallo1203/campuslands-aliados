@@ -7,7 +7,7 @@ import './Login.css'
 
 export default function Register() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ nombre: '', apellido: '', correo: '', password: '' })
+  const [form, setForm] = useState({ nombre: '', apellido: '', telefono: '', password: '', correo: '', segundo_nombre: '', segundo_apellido: '', documento: '' })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -20,7 +20,16 @@ export default function Register() {
     e.preventDefault()
     setLoading(true)
     setError(null)
-    const { error } = await registrarAliado(form)
+    const { error } = await registrarAliado({
+      nombre: form.nombre,
+      apellido: form.apellido,
+      telefono: form.telefono,
+      password: form.password,
+      correo: form.correo || undefined,
+      segundo_nombre: form.segundo_nombre || undefined,
+      segundo_apellido: form.segundo_apellido || undefined,
+      documento: form.documento || undefined,
+    })
     setLoading(false)
     if (error) { setError(error); return }
     navigate(ROUTES.LOGIN)
@@ -60,28 +69,64 @@ export default function Register() {
           <p className="login-subtitle">Completa tus datos para comenzar.</p>
 
           <form onSubmit={handleSubmit}>
-            {[
-              { name: 'nombre',   label: 'Nombre',              type: 'text',     placeholder: 'Juan' },
-              { name: 'apellido', label: 'Apellido',            type: 'text',     placeholder: 'Pérez' },
-              { name: 'correo',   label: 'Correo electrónico',  type: 'email',    placeholder: 'tu@email.com' },
-              { name: 'password', label: 'Contraseña',          type: 'password', placeholder: '••••••••' },
-            ].map(f => (
-              <div className="login-field" key={f.name}>
-                <label htmlFor={f.name}>{f.label}</label>
+            <div className="form-row">
+              <div className="login-field">
+                <label htmlFor="nombre">Primer nombre *</label>
                 <div className="input-wrap">
-                  <input
-                    id={f.name}
-                    name={f.name}
-                    type={f.type}
-                    placeholder={f.placeholder}
-                    value={form[f.name as keyof typeof form]}
-                    onChange={handleChange}
-                    required
-                    autoComplete={f.name}
-                  />
+                  <input id="nombre" name="nombre" type="text" placeholder="Juan" value={form.nombre} onChange={handleChange} required autoComplete="given-name" />
                 </div>
               </div>
-            ))}
+              <div className="login-field">
+                <label htmlFor="segundo_nombre">Segundo nombre</label>
+                <div className="input-wrap">
+                  <input id="segundo_nombre" name="segundo_nombre" type="text" placeholder="(Opcional)" value={form.segundo_nombre} onChange={handleChange} autoComplete="off" />
+                </div>
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="login-field">
+                <label htmlFor="apellido">Primer apellido *</label>
+                <div className="input-wrap">
+                  <input id="apellido" name="apellido" type="text" placeholder="Pérez" value={form.apellido} onChange={handleChange} required autoComplete="family-name" />
+                </div>
+              </div>
+              <div className="login-field">
+                <label htmlFor="segundo_apellido">Segundo apellido</label>
+                <div className="input-wrap">
+                  <input id="segundo_apellido" name="segundo_apellido" type="text" placeholder="(Opcional)" value={form.segundo_apellido} onChange={handleChange} autoComplete="off" />
+                </div>
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="login-field">
+                <label htmlFor="documento">Documento de identidad</label>
+                <div className="input-wrap">
+                  <input id="documento" name="documento" type="text" placeholder="(Opcional)" value={form.documento} onChange={handleChange} autoComplete="off" />
+                </div>
+              </div>
+              <div className="login-field">
+                <label htmlFor="telefono">Teléfono *</label>
+                <div className="input-wrap">
+                  <input id="telefono" name="telefono" type="tel" placeholder="Ej: 3001234567" value={form.telefono} onChange={handleChange} required autoComplete="tel" />
+                </div>
+              </div>
+            </div>
+
+            <div className="login-field">
+              <label htmlFor="correo">Correo electrónico</label>
+              <div className="input-wrap">
+                <input id="correo" name="correo" type="email" placeholder="tu@email.com (opcional)" value={form.correo} onChange={handleChange} autoComplete="email" />
+              </div>
+            </div>
+
+            <div className="login-field">
+              <label htmlFor="password">Contraseña *</label>
+              <div className="input-wrap">
+                <input id="password" name="password" type="password" placeholder="••••••••" value={form.password} onChange={handleChange} required autoComplete="new-password" />
+              </div>
+            </div>
 
             {error && <p className="login-error">{error}</p>}
 

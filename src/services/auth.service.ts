@@ -1,6 +1,29 @@
 import { supabase } from '../lib/supabase'
 import type { LoginCredentials, RegisterCredentials, AliadoRegisterCredentials, ApiResponse } from '../types'
 
+/** Convierte un número de teléfono en un email ficticio para Supabase Auth */
+export function telefonoToEmail(telefono: string): string {
+  return `${telefono.trim().replace(/\s+/g, '')}@aliados.campuslands.co`
+}
+
+/**
+ * Resuelve el identificador de login:
+ * - Si contiene @, lo usa como email directo (admin, comercial, o aliado antiguo)
+ * - Si no, asume que es un teléfono de aliado y lo convierte al email ficticio
+ */
+export function resolveLoginEmail(input: string): string {
+  return input.includes('@') ? input.trim() : telefonoToEmail(input)
+}
+
+/**
+ * Dado un correo, busca el teléfono del aliado que lo tiene registrado.
+ * Permite que aliados nuevos entren con su gmail aunque su auth email sea el teléfono.
+ */
+export async function getTelefonoPorCorreo(correo: string): Promise<string | null> {
+  const { data } = await supabase.rpc('get_telefono_por_correo', { p_correo: correo.trim() })
+  return data ?? null
+}
+
 export async function login(credentials: LoginCredentials): Promise<ApiResponse<null>> {
   const { error } = await supabase.auth.signInWithPassword(credentials)
   return { data: null, error: error?.message ?? null }
@@ -39,73 +62,19 @@ if (adminRes.data)     return 'administrador'
   return null
 }
 
-function generarCodigo(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
-  let codigo = 'AL-'
-  for (let i = 0; i < 6; i++) {
-    codigo += chars[Math.floor(Math.random() * chars.length)]
-  }
-  return codigo
-}
-
-async function generarCodigoUnico(): Promise<string> {
-  let codigo = generarCodigo()
-  while (true) {
-    const { data } = await supabase
-      .from('aliado')
-      .select('id')
-      .eq('codigo_aliado', codigo)
-      .maybeSingle()
-    if (!data) return codigo
-    codigo = generarCodigo()
-  }
-}
-
 /**
- * Registra un nuevo Aliado en dos pasos:
- * 1. Crea el usuario en auth.users (Supabase Auth)
- * 2. Inserta el perfil en la tabla pública `aliado` con un código único
+ * Registra un nuevo Aliado via Edge Function (service_role).
+ * La función crea el auth user + perfil aliado + codigo_aliado en un solo paso,
+ * evitando problemas de RLS al momento del signup.
  */
 export async function registrarAliado(
   datos: AliadoRegisterCredentials
 ): Promise<ApiResponse<null>> {
   try {
-    // ── Paso 1: Registrar en Supabase Auth ──────────────────────────────────
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email: datos.correo,
-      password: datos.password,
-    })
-
-    if (authError) {
-      return { data: null, error: authError.message }
-    }
-
-    const userId = authData.user?.id
-    if (!userId) {
-      return { data: null, error: 'No se pudo obtener el ID del usuario registrado.' }
-    }
-
-    // ── Paso 2: Generar código de aliado único ───────────────────────────────
-    const codigoAliado = await generarCodigoUnico()
-
-    // ── Paso 3: Insertar perfil en la tabla pública `aliado` ────────────────
-    const { error: profileError } = await supabase
-      .from('aliado')
-      .insert({
-        auth_user_id: userId,
-        nombre: datos.nombre,
-        apellido: datos.apellido,
-        correo: datos.correo,
-        telefono: datos.telefono,
-        codigo_aliado: codigoAliado,
-      })
-
-    if (profileError) {
-      return { data: null, error: profileError.message }
-    }
-
+    const { data, error } = await supabase.functions.invoke('registrar-aliado', { body: datos })
+    if (error) return { data: null, error: error.message }
+    if (data?.error) return { data: null, error: data.error }
     return { data: null, error: null }
-
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Error inesperado al registrar.'
     return { data: null, error: message }
