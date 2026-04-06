@@ -27,7 +27,14 @@ export async function obtenerComercial(id: number): Promise<ApiResponse<Comercia
 export async function crearComercial(datos: ComercialFormData): Promise<ApiResponse<null>> {
   const headers = await getAuthHeaders()
   const { data, error } = await supabase.functions.invoke('admin-crear-comercial', { body: datos, headers })
-  if (error) return { data: null, error: error.message }
+  if (error) {
+    try {
+      const body = await (error as any).context?.json?.()
+      return { data: null, error: body?.error ?? error.message }
+    } catch {
+      return { data: null, error: error.message }
+    }
+  }
   if (data?.error) return { data: null, error: data.error }
   return { data: null, error: null }
 }
@@ -68,7 +75,14 @@ export async function cambiarPassword(
     body: { authUserId, nuevaPassword },
     headers,
   })
-  if (error) return { data: null, error: error.message }
+  if (error) {
+    try {
+      const body = await (error as any).context?.json?.()
+      return { data: null, error: body?.error ?? error.message }
+    } catch {
+      return { data: null, error: error.message }
+    }
+  }
   if (data?.error) return { data: null, error: data.error }
   return { data: null, error: null }
 }
@@ -76,7 +90,14 @@ export async function cambiarPassword(
 export async function eliminarComercial(id: number): Promise<ApiResponse<null>> {
   const headers = await getAuthHeaders()
   const { data, error } = await supabase.functions.invoke('admin-eliminar-comercial', { body: { id }, headers })
-  if (error) return { data: null, error: error.message }
+  if (error) {
+    try {
+      const body = await (error as any).context?.json?.()
+      return { data: null, error: body?.error ?? error.message }
+    } catch {
+      return { data: null, error: error.message }
+    }
+  }
   if (data?.error) return { data: null, error: data.error }
   return { data: null, error: null }
 }

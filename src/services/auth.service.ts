@@ -81,7 +81,14 @@ export async function registrarAliado(
 ): Promise<ApiResponse<null>> {
   try {
     const { data, error } = await supabase.functions.invoke('registrar-aliado', { body: datos })
-    if (error) return { data: null, error: error.message }
+    if (error) {
+      try {
+        const body = await (error as any).context?.json?.()
+        return { data: null, error: body?.error ?? error.message }
+      } catch {
+        return { data: null, error: error.message }
+      }
+    }
     if (data?.error) return { data: null, error: data.error }
     return { data: null, error: null }
   } catch (err) {

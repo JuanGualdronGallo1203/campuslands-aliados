@@ -173,7 +173,14 @@ export async function verificarTelefonoAliado(telefono: string): Promise<boolean
 export async function crearAliado(datos: NuevoAliadoData): Promise<ApiResponse<AliadoAdmin>> {
   const headers = await getAuthHeaders()
   const { data, error } = await supabase.functions.invoke('admin-crear-aliado', { body: datos, headers })
-  if (error) return { data: null, error: error.message }
+  if (error) {
+    try {
+      const body = await (error as any).context?.json?.()
+      return { data: null, error: body?.error ?? error.message }
+    } catch {
+      return { data: null, error: error.message }
+    }
+  }
   if (data?.error) return { data: null, error: data.error }
   return { data: data.data as AliadoAdmin, error: null }
 }
@@ -181,7 +188,14 @@ export async function crearAliado(datos: NuevoAliadoData): Promise<ApiResponse<A
 export async function eliminarAliado(id: number): Promise<ApiResponse<null>> {
   const headers = await getAuthHeaders()
   const { data, error } = await supabase.functions.invoke('admin-eliminar-aliado', { body: { id }, headers })
-  if (error) return { data: null, error: error.message }
+  if (error) {
+    try {
+      const body = await (error as any).context?.json?.()
+      return { data: null, error: body?.error ?? error.message }
+    } catch {
+      return { data: null, error: error.message }
+    }
+  }
   if (data?.error) return { data: null, error: data.error }
   return { data: null, error: null }
 }
@@ -235,7 +249,7 @@ export async function getUltimos5Meses(aliadoId: number, codigoAliado: string): 
   const now = new Date()
   const meses: MesData[] = []
 
-  for (let i = 4; i >= 0; i--) { 
+  for (let i = 4; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
     const mes = d.getMonth() + 1
     const anio = d.getFullYear()
