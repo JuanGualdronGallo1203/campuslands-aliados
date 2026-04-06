@@ -331,3 +331,31 @@ La tabla `sesion_bot` en Supabase almacena sesiones de un bot (posiblemente What
 El proyecto se despliega automáticamente en Vercel al hacer push a `main`. La configuración está en `vercel.json`.
 
 Las variables de entorno deben estar configuradas en el panel de Vercel (Settings → Environment Variables).
+
+
+## Comisiones de los Gremios
+
+### Hubux, Ecosistema, Camper
+
+| Referidos activos en el mes | Ganancia por referido |
+|:---------------------------|:----------------------|
+| 1 a 4                       | $180.000              |
+| 5 o más                     | $220.000              |
+
+> **Ejemplo:** 3 activos → $540.000 / 5 activos → $1.100.000
+
+---
+
+### Redes
+
+| Referidos activos en el mes | Ganancia por referido |
+|:---------------------------|:----------------------|
+| Cualquier cantidad          | $240.000              |
+
+---
+
+### Externos
+
+| Referidos activos en el mes | Ganancia por referido |
+|:---------------------------|:----------------------|
+| Cualquier cantidad          | $260.000              |

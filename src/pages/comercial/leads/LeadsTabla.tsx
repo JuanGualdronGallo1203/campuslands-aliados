@@ -18,6 +18,9 @@ export const TRAZABILIDAD_COLOR: Record<string, { bg: string; color: string }> =
   'Agendado':   { bg: 'rgba(99,102,241,0.15)',  color: '#818cf8' },
   'Sandbox':    { bg: 'rgba(20,184,166,0.15)',  color: '#2dd4bf' },
   'Activo':     { bg: 'rgba(16,185,129,0.15)',  color: '#6ee7b7' },
+  'Expulsado':  { bg: 'rgba(239,68,68,0.15)',   color: '#fca5a5' },
+  'Retirado':   { bg: 'rgba(107,114,128,0.15)', color: '#9ca3af' },
+  'Egresado':   { bg: 'rgba(59,130,246,0.15)',  color: '#93c5fd' },
 }
 
 export const INTERES_COLOR: Record<string, { bg: string; color: string }> = {
