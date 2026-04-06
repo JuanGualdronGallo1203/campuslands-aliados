@@ -117,7 +117,7 @@ export async function listarAliadosAdmin(): Promise<ApiResponse<AliadoAdmin[]>> 
       gremio(nombre_gremio),
       subgremio(nombre_subgremio)
     `)
-    .order('fecha_creacion', { ascending: false })
+    .order('id', { ascending: false })
   if (error) return { data: null, error: error.message }
   const aliados = (data ?? []).map((a: any) => ({
     ...a,

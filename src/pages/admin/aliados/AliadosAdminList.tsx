@@ -11,6 +11,7 @@ import {
   type Gremio,
   type NuevoAliadoData,
 } from '../../../services/aliado.service'
+import ImportarAliadosModal from './ImportarAliadosModal'
 
 const GENEROS = ['Masculino', 'Femenino']
 
@@ -78,6 +79,9 @@ export default function AliadosAdminList() {
   const [creando, setCreando] = useState(false)
   const [crearError, setCrearError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+
+  // Modal de importación
+  const [showImportar, setShowImportar] = useState(false)
   const [nuevoForm, setNuevoForm] = useState<NuevoAliadoData>({
     nombre: '', segundo_nombre: '', apellido: '', segundo_apellido: '',
     documento: undefined, telefono: '', password: '',
@@ -289,21 +293,39 @@ export default function AliadosAdminList() {
           <h1>Aliados</h1>
           <p>{aliados.length} aliado{aliados.length !== 1 ? 's' : ''} registrados</p>
         </div>
-        <button
-          onClick={() => { setShowCrear(true); setCrearError(null) }}
-          style={{
-            padding: '10px 20px',
-            background: 'linear-gradient(135deg, #6366f1, #7c3aed)',
-            border: 'none', borderRadius: '8px', color: '#fff',
-            fontSize: '14px', fontWeight: 600, cursor: 'pointer',
-            display: 'flex', alignItems: 'center', gap: '8px',
-          }}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-          Nuevo Aliado
-        </button>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button
+            onClick={() => setShowImportar(true)}
+            style={{
+              padding: '10px 18px', background: '#1a1c25',
+              border: '1px solid #2e3040', borderRadius: '8px', color: '#9ca3af',
+              fontSize: '14px', fontWeight: 600, cursor: 'pointer',
+              display: 'flex', alignItems: 'center', gap: '8px',
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            Importar
+          </button>
+          <button
+            onClick={() => { setShowCrear(true); setCrearError(null) }}
+            style={{
+              padding: '10px 20px',
+              background: 'linear-gradient(135deg, #6366f1, #7c3aed)',
+              border: 'none', borderRadius: '8px', color: '#fff',
+              fontSize: '14px', fontWeight: 600, cursor: 'pointer',
+              display: 'flex', alignItems: 'center', gap: '8px',
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Nuevo Aliado
+          </button>
+        </div>
       </div>
 
       <div className="admin-content">
@@ -758,6 +780,16 @@ export default function AliadosAdminList() {
             </div>
           </div>
         </div>
+      )}
+
+      {showImportar && (
+        <ImportarAliadosModal
+          onClose={() => setShowImportar(false)}
+          onImportado={async () => {
+            const { data } = await listarAliadosAdmin()
+            if (data) setAliados(data)
+          }}
+        />
       )}
     </>
   )
