@@ -104,3 +104,86 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+/* ── Responsive Tables to Cards ── */
+@media (max-width: 768px) {
+  /* Prevent cards from blending into their container wrappers */
+  div:has(> table) {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  
+  table {
+    display: block !important;
+    width: 100% !important;
+    border: none !important;
+    background: transparent !important;
+  }
+  thead {
+    display: none !important;
+  }
+  tbody {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)) !important;
+    gap: 16px !important;
+    width: 100% !important;
+  }
+  tr {
+    display: flex !important;
+    flex-direction: column !important;
+    background: #1a1c25 !important;
+    border-radius: 12px !important;
+    border: 1px solid #2e3040 !important;
+    padding: 12px !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+  td {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 10px 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    text-align: right !important;
+    font-size: 14px !important;
+    gap: 16px;
+  }
+  td:last-child {
+    border-bottom: none !important;
+  }
+  td::before {
+    content: attr(data-label);
+    text-align: left;
+    font-weight: 600;
+    color: #9ca3af;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+  }
+  td > div, td > button {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+/* Modal Responsiveness */
+@media (max-width: 600px) {
+  div[style*="maxWidth: '480px'"],
+  div[style*="maxWidth: '500px'"],
+  div[style*="maxWidth: '600px'"] {
+    width: 90% !important;
+    padding: 24px !important;
+    margin: 20px auto !important;
+  }
+  
+  form > div {
+    flex-direction: column;
+  }
+  
+  /* Convert grid columns to full width on mobile */
+  div[style*="gridTemplateColumns"] {
+    grid-template-columns: 1fr !important;
+  }
+}

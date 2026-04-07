@@ -265,7 +265,7 @@ export default function ImportarAliadosModal({ onClose, onImportado }: Props) {
                       {preview.map((row, i) => (
                         <tr key={i} style={{ borderTop: '1px solid #2e3040' }}>
                           {camposMapeados.map(c => (
-                            <td key={c.key} style={{ padding: '8px 12px', color: '#f3f4f6', whiteSpace: 'nowrap' }}>{row[c.label] || '—'}</td>
+                            <td key={c.key} data-label={c.label} style={{ padding: '8px 12px', color: '#f3f4f6', whiteSpace: 'nowrap' }}>{row[c.label] || '—'}</td>
                           ))}
                         </tr>
                       ))}
@@ -338,13 +338,13 @@ export default function ImportarAliadosModal({ onClose, onImportado }: Props) {
                   <tbody>
                     {resultados.filter(r => !r.ok).map((r, i) => (
                       <tr key={i} style={{ borderTop: '1px solid #2e3040' }}>
-                        <td style={{ padding: '8px 12px', color: '#9ca3af' }}>{r.fila}</td>
-                        <td style={{ padding: '8px 12px', color: '#f3f4f6' }}>{r.nombre}</td>
-                        <td style={{ padding: '8px 12px', color: '#f3f4f6' }}>{r.telefono}</td>
-                        <td style={{ padding: '8px 12px' }}>
+                        <td data-label="Fila" style={{ padding: '8px 12px', color: '#9ca3af' }}>{r.fila}</td>
+                        <td data-label="Nombre" style={{ padding: '8px 12px', color: '#f3f4f6' }}>{r.nombre}</td>
+                        <td data-label="Teléfono" style={{ padding: '8px 12px', color: '#f3f4f6' }}>{r.telefono}</td>
+                        <td data-label="Estado" style={{ padding: '8px 12px' }}>
                           <span style={{ ...s.tag, background: 'rgba(239,68,68,0.15)', color: '#fca5a5' }}>Error</span>
                         </td>
-                        <td style={{ padding: '8px 12px', color: '#f87171', fontSize: '11px' }}>{r.error}</td>
+                        <td data-label="Error" style={{ padding: '8px 12px', color: '#f87171', fontSize: '11px' }}>{r.error}</td>
                       </tr>
                     ))}
                   </tbody>

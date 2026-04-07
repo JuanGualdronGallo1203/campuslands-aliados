@@ -400,11 +400,11 @@ export default function AliadosAdminList() {
               <tbody>
                 {filtrados.map(a => (
                   <tr key={a.id} style={{ borderBottom: '1px solid #1e2030' }}>
-                    <td style={{ ...tdStyle, color: '#f3f4f6', fontWeight: 500 }}>{a.nombre} {a.apellido ?? ''}</td>
-                    <td style={{ ...tdStyle, color: '#9ca3af' }}>{a.correo ?? '—'}</td>
-                    <td style={{ ...tdStyle, color: '#818cf8', fontFamily: 'monospace', fontSize: '13px' }}>{a.codigo_aliado ?? '—'}</td>
-                    <td style={{ ...tdStyle, color: '#9ca3af' }}>{a.ciudad ?? '—'}</td>
-                    <td style={tdStyle}>
+                    <td data-label="Nombre" style={{ ...tdStyle, color: '#f3f4f6', fontWeight: 500 }}>{a.nombre} {a.apellido ?? ''}</td>
+                    <td data-label="Correo" style={{ ...tdStyle, color: '#9ca3af' }}>{a.correo ?? '—'}</td>
+                    <td data-label="Código" style={{ ...tdStyle, color: '#818cf8', fontFamily: 'monospace', fontSize: '13px' }}>{a.codigo_aliado ?? '—'}</td>
+                    <td data-label="Ciudad" style={{ ...tdStyle, color: '#9ca3af' }}>{a.ciudad ?? '—'}</td>
+                    <td data-label="Estado" style={tdStyle}>
                       <button
                         onClick={() => handleToggleEstado(a)}
                         style={{
@@ -417,7 +417,7 @@ export default function AliadosAdminList() {
                         {a.estado_aliado ? 'Activo' : 'Inactivo'}
                       </button>
                     </td>
-                    <td style={{ ...tdStyle, display: 'flex', gap: '8px' }}>
+                    <td data-label="Acciones" style={{ ...tdStyle, display: 'flex', gap: '8px' }}>
                       <button
                         onClick={() => handleOpen(a)}
                         style={{ padding: '6px 14px', background: '#232530', border: '1px solid #2e3040', borderRadius: '6px', color: '#9ca3af', fontSize: '13px', cursor: 'pointer' }}

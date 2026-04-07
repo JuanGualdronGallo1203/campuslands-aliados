@@ -277,19 +277,19 @@ export default function Informes() {
                       const medalColor = i === 0 ? '#f59e0b' : i === 1 ? '#9ca3af' : i === 2 ? '#cd7c2f' : '#4b5163'
                       return (
                         <tr key={aliado.codigo_aliado} style={{ borderBottom: '1px solid #1f2130' }}>
-                          <td style={{ padding: '12px 14px' }}>
+                          <td data-label="#" style={{ padding: '12px 14px' }}>
                             <span style={{ fontWeight: 700, color: medalColor, fontSize: '15px' }}>
                               {i < 3 ? ['🥇', '🥈', '🥉'][i] : `${aliado.posicion}`}
                             </span>
                           </td>
-                          <td style={{ padding: '12px 14px', color: '#f3f4f6', fontWeight: 500 }}>{aliado.nombre}</td>
-                          <td style={{ padding: '12px 14px' }}>
+                          <td data-label="Aliado" style={{ padding: '12px 14px', color: '#f3f4f6', fontWeight: 500 }}>{aliado.nombre}</td>
+                          <td data-label="Código" style={{ padding: '12px 14px' }}>
                             <span style={{ background: '#1a1c25', border: '1px solid #2e3040', borderRadius: '4px', padding: '2px 8px', fontSize: '12px', color: '#9ca3af', fontFamily: 'monospace' }}>
                               {aliado.codigo_aliado}
                             </span>
                           </td>
-                          <td style={{ padding: '12px 14px', textAlign: 'right', color: '#a5b4fc', fontWeight: 700 }}>{aliado.total}</td>
-                          <td style={{ padding: '12px 14px' }}>
+                          <td data-label="Referidos" style={{ padding: '12px 14px', textAlign: 'right', color: '#a5b4fc', fontWeight: 700 }}>{aliado.total}</td>
+                          <td data-label="Progreso" style={{ padding: '12px 14px' }}>
                             <div style={{ background: '#1f2130', borderRadius: '4px', height: '6px', width: '100%', overflow: 'hidden' }}>
                               <div style={{ background: 'linear-gradient(90deg, #6366f1, #7c3aed)', height: '100%', width: `${pct}%`, borderRadius: '4px', transition: 'width 0.4s ease' }} />
                             </div>

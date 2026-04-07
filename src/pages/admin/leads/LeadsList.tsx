@@ -88,22 +88,22 @@ export default function LeadsList() {
               <tbody>
                 {filtered.map(lead => (
                   <tr key={lead.id} style={{ borderBottom: '1px solid #1e2030' }}>
-                    <td style={{ padding: '14px 16px', color: '#f3f4f6', fontSize: '14px', fontWeight: 500 }}>
+                    <td data-label="Referido" style={{ padding: '14px 16px', color: '#f3f4f6', fontSize: '14px', fontWeight: 500 }}>
                       {lead.referido?.nombre} {lead.referido?.apellido}
                     </td>
-                    <td style={{ padding: '14px 16px' }}>
+                    <td data-label="Interés" style={{ padding: '14px 16px' }}>
                       <Badge text={lead.referido?.interes} />
                     </td>
-                    <td style={{ padding: '14px 16px' }}>
+                    <td data-label="Trazabilidad" style={{ padding: '14px 16px' }}>
                       <Badge text={lead.referido?.trazabilidad} />
                     </td>
-                    <td style={{ padding: '14px 16px', color: '#9ca3af', fontSize: '13px' }}>
+                    <td data-label="Jornada" style={{ padding: '14px 16px', color: '#9ca3af', fontSize: '13px' }}>
                       {lead.referido?.jornada_interes ?? '—'}
                     </td>
-                    <td style={{ padding: '14px 16px', color: '#9ca3af', fontSize: '14px' }}>
+                    <td data-label="Comercial" style={{ padding: '14px 16px', color: '#9ca3af', fontSize: '14px' }}>
                       {lead.comercial ? `${lead.comercial.nombre} ${lead.comercial.apellido ?? ''}` : '—'}
                     </td>
-                    <td style={{ padding: '14px 16px', color: '#6b7280', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                    <td data-label="Fecha" style={{ padding: '14px 16px', color: '#6b7280', fontSize: '13px', whiteSpace: 'nowrap' }}>
                       {lead.fecha_creacion
                         ? new Date(lead.fecha_creacion).toLocaleDateString('es-CO')
                         : '—'}
