@@ -116,53 +116,53 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onComen
               const trazColor = l.trazabilidad ? TRAZABILIDAD_COLOR[l.trazabilidad] : null
               return (
                 <tr key={l.lead_id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', transition: 'background 0.2s', backgroundColor: 'transparent' }} onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.015)'} onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>
-                  <td style={{ ...tdStyle, color: '#f3f4f6', fontWeight: 500, whiteSpace: 'nowrap' }}>{nombreCompleto(l)}</td>
-                  <td style={{ ...tdStyle, color: '#9ca3af', whiteSpace: 'nowrap' }}>{l.telefono ?? '—'}</td>
-                  <td style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                  <td data-label="Nombre" style={{ ...tdStyle, color: '#f3f4f6', fontWeight: 500, whiteSpace: 'nowrap' }}>{nombreCompleto(l)}</td>
+                  <td data-label="Teléfono" style={{ ...tdStyle, color: '#9ca3af', whiteSpace: 'nowrap' }}>{l.telefono ?? '—'}</td>
+                  <td data-label="Edad" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
                     {l.edad != null ? `${l.edad} años` : '—'}
                   </td>
-                  <td style={tdStyle}>
+                  <td data-label="Prioridad" style={tdStyle}>
                     {l.prioridad ? (
                       <span style={{ padding: '3px 9px', borderRadius: '20px', fontSize: '12px', fontWeight: 600, background: PRIORIDAD_COLOR[l.prioridad]?.bg, color: PRIORIDAD_COLOR[l.prioridad]?.color, whiteSpace: 'nowrap' }}>
                         {l.prioridad}
                       </span>
                     ) : <span style={{ color: '#4b5163' }}>—</span>}
                   </td>
-                  <td style={{ ...tdStyle, fontSize: '13px' }}>
+                  <td data-label="Interés" style={{ ...tdStyle, fontSize: '13px' }}>
                     {l.interes ? (
                       <span style={{ padding: '3px 9px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, background: INTERES_COLOR[l.interes]?.bg, color: INTERES_COLOR[l.interes]?.color, whiteSpace: 'nowrap' }}>
                         {l.interes}
                       </span>
                     ) : <span style={{ color: '#4b5163' }}>—</span>}
                   </td>
-                  <td style={tdStyle}>
+                  <td data-label="Trazabilidad" style={tdStyle}>
                     {trazColor ? (
                       <span style={{ padding: '3px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, background: trazColor.bg, color: trazColor.color, whiteSpace: 'nowrap' }}>
                         {l.trazabilidad}
                       </span>
                     ) : <span style={{ color: '#4b5163' }}>—</span>}
                   </td>
-                  <td style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>{l.jornada_interes ?? '—'}</td>
-                  <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                  <td data-label="Jornada" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>{l.jornada_interes ?? '—'}</td>
+                  <td data-label="Aliado" style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                     {l.nombre_aliado ? (
                       <span style={{ padding: '3px 9px', borderRadius: '6px', background: 'rgba(99,102,241,0.1)', color: '#818cf8', fontSize: '12px', fontWeight: 500 }}>
                         {l.nombre_aliado}
                       </span>
                     ) : <span style={{ color: '#4b5163' }}>—</span>}
                   </td>
-                  <td style={tdStyle}>
+                  <td data-label="Seguimiento" style={tdStyle}>
                     <button onClick={() => setPendingSeguimiento(l)}
                       style={{ padding: '4px 12px', borderRadius: '20px', border: 'none', fontSize: '12px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', background: l.seguimiento ? 'rgba(16,185,129,0.15)' : 'rgba(107,114,128,0.15)', color: l.seguimiento ? '#6ee7b7' : '#9ca3af' }}>
                       {l.seguimiento ? 'Sí' : 'No'}
                     </button>
                   </td>
-                  <td style={tdStyle}>
+                  <td data-label="Contactado" style={tdStyle}>
                     <button onClick={() => onContactado(l)}
                       style={{ padding: '4px 12px', borderRadius: '20px', border: 'none', fontSize: '12px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', background: l.contactado ? 'rgba(16,185,129,0.15)' : 'rgba(107,114,128,0.15)', color: l.contactado ? '#6ee7b7' : '#9ca3af' }}>
                       {l.contactado ? 'Sí' : 'No'}
                     </button>
                   </td>
-                  <td style={{ ...tdStyle, minWidth: '180px' }}>
+                  <td data-label="Comentario" style={{ ...tdStyle, minWidth: '180px' }}>
                     {editingComentario === l.lead_id ? (
                       <div style={{ display: 'flex', gap: '6px' }}>
                         <input value={comentarioTemp} onChange={e => setComentarioTemp(e.target.value)}
@@ -180,7 +180,7 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onComen
                       </span>
                     )}
                   </td>
-                  <td style={tdStyle}>
+                  <td data-label="Acciones" style={tdStyle}>
                     <button onClick={() => abrirEdicion(l)} style={{ padding: '6px 14px', background: '#232530', border: '1px solid #2e3040', borderRadius: '6px', color: '#9ca3af', fontSize: '13px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
                       Editar
                     </button>
