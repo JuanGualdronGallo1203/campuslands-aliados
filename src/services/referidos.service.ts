@@ -93,7 +93,8 @@ export async function listarReferidos(
 
 export async function crearReferido(
   datos: ReferidoFormData,
-  codigoAliado: string
+  codigoAliado: string,
+  comercialId?: number
 ): Promise<ApiResponse<null>> {
   // 1. Insertar referido
   const { data: referido, error: refError } = await supabase
@@ -119,11 +120,18 @@ export async function crearReferido(
 
   if (refError) return { data: null, error: refError.message }
 
-  // 2. Asignar comercial via función SECURITY DEFINER (round-robin global)
-  const { error: asignError } = await supabase.rpc('asignar_comercial_a_referido', {
-    p_referido_id: referido.id,
-  })
-  if (asignError) return { data: null, error: asignError.message }
+  // 2. Asignar comercial: manual si se indicó, round-robin si no
+  if (comercialId) {
+    const { error: leadError } = await supabase
+      .from('leads')
+      .insert({ referido_id: referido.id, comercial_id: comercialId, fecha_creacion: new Date().toISOString() })
+    if (leadError) return { data: null, error: leadError.message }
+  } else {
+    const { error: asignError } = await supabase.rpc('asignar_comercial_a_referido', {
+      p_referido_id: referido.id,
+    })
+    if (asignError) return { data: null, error: asignError.message }
+  }
 
   return { data: null, error: null }
 }

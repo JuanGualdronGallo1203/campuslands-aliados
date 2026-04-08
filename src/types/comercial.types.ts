@@ -34,6 +34,7 @@ export interface Lead {
     interes?: string
     trazabilidad?: string
     jornada_interes?: string
+    contactado?: boolean
   }
   comercial?: {
     id: number

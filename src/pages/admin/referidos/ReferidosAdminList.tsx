@@ -4,6 +4,8 @@ import {
   type Referido, type ReferidoFormData,
 } from '../../../services/referidos.service'
 import { listarAliadosAdmin, type AliadoAdmin } from '../../../services/aliado.service'
+import { listarComerciales } from '../../../services/comerciales.service'
+import type { Comercial } from '../../../types'
 
 const INTERESES = ['Interesado', 'No interesado', 'Indeciso']
 const PRIORIDADES = ['Baja', 'Media', 'Alta', 'VIP']
@@ -82,7 +84,9 @@ export default function ReferidosAdminList() {
   const [modalMode, setModalMode] = useState<ModalMode>('crear')
   const [editId, setEditId] = useState<number | null>(null)
   const [aliados, setAliados] = useState<AliadoAdmin[]>([])
+  const [comerciales, setComerciales] = useState<Comercial[]>([])
   const [codigoAliado, setCodigoAliado] = useState('')
+  const [comercialId, setComercialId] = useState('')
   const [form, setForm] = useState<ReferidoFormData>(FORM_INIT)
   const [guardando, setGuardando] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -116,8 +120,9 @@ export default function ReferidosAdminList() {
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onClick) }
   }, [showModal])
 
-  function cargarAliados() {
+  function cargarDatosModal() {
     if (aliados.length === 0) listarAliadosAdmin().then(({ data }) => setAliados(data ?? []))
+    if (comerciales.length === 0) listarComerciales().then(({ data }) => setComerciales((data ?? []).filter(c => c.activo)))
   }
 
   function abrirCrear() {
@@ -125,9 +130,10 @@ export default function ReferidosAdminList() {
     setEditId(null)
     setForm(FORM_INIT)
     setCodigoAliado('')
+    setComercialId('')
     setFormError(null)
     setShowModal(true)
-    cargarAliados()
+    cargarDatosModal()
   }
 
   function abrirEditar(r: Referido) {
@@ -167,7 +173,7 @@ export default function ReferidosAdminList() {
 
     if (modalMode === 'crear') {
       if (!codigoAliado) { setFormError('Debes seleccionar un aliado.'); setGuardando(false); return }
-      ;({ error } = await crearReferido(form, codigoAliado))
+      ;({ error } = await crearReferido(form, codigoAliado, comercialId ? Number(comercialId) : undefined))
     } else {
       ;({ error } = await actualizarReferido(editId!, form))
     }
@@ -327,19 +333,32 @@ export default function ReferidosAdminList() {
             )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-              {/* Aliado — solo al crear */}
+              {/* Aliado y Comercial — solo al crear */}
               {modalMode === 'crear' && (
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <label style={labelStyle}>Aliado *</label>
-                  <select value={codigoAliado} onChange={e => setCodigoAliado(e.target.value)} style={inputStyle}>
-                    <option value="">Seleccionar aliado...</option>
-                    {aliados.map(a => (
-                      <option key={a.id} value={a.codigo_aliado ?? ''}>
-                        {a.codigo_aliado} — {a.nombre} {a.apellido ?? ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <>
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <label style={labelStyle}>Aliado *</label>
+                    <select value={codigoAliado} onChange={e => setCodigoAliado(e.target.value)} style={inputStyle}>
+                      <option value="">Seleccionar aliado...</option>
+                      {aliados.map(a => (
+                        <option key={a.id} value={a.codigo_aliado ?? ''}>
+                          {a.codigo_aliado} — {a.nombre} {a.apellido ?? ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <label style={labelStyle}>Comercial asignado <span style={{ color: '#4b5163', textTransform: 'none', letterSpacing: 0, fontSize: '11px' }}>(opcional — si no se elige, se asigna automáticamente)</span></label>
+                    <select value={comercialId} onChange={e => setComercialId(e.target.value)} style={inputStyle}>
+                      <option value="">Asignar automáticamente</option>
+                      {comerciales.map(c => (
+                        <option key={c.id} value={c.id}>
+                          {c.nombre} {c.apellido ?? ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
               )}
 
               <div>
