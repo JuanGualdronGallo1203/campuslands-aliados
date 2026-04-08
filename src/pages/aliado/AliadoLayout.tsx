@@ -154,7 +154,7 @@ export default function AliadoLayout() {
             </div>
             <h2 style={{ color: '#f3f4f6', fontSize: '20px', fontWeight: 700, margin: '0 0 12px' }}>Cuenta pendiente de activación</h2>
             <p style={{ color: '#9ca3af', fontSize: '15px', lineHeight: 1.6, margin: '0 0 24px' }}>
-              Tu cuenta aún no tiene un gremio asignado. Por favor espera a que el administrador te asigne un gremio para poder operar en la plataforma.
+              Tu cuenta aún no tiene una clasificación asignada. Por favor espera a que el administrador te asigne una clasificación para poder operar en la plataforma.
             </p>
             <button
               onClick={handleLogout}

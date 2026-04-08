@@ -358,7 +358,7 @@ export default function AliadosAdminList() {
               color: sinGremio ? '#fbbf24' : '#9ca3af',
             }}
           >
-            {sinGremio ? 'Sin gremio ✕' : 'Sin gremio asignado'}
+            {sinGremio ? 'Sin clasificación ✕' : 'Sin clasificación'}
           </button>
           {(['todos', 'activo', 'inactivo'] as const).map(op => (
             <button
@@ -522,9 +522,9 @@ export default function AliadosAdminList() {
               </div>
 
               <div>
-                <label style={labelStyle}>Gremio</label>
+                <label style={labelStyle}>Clasificación</label>
                 <select name="gremio_id" value={nuevoForm.gremio_id ?? ''} onChange={handleNuevoChange} style={inputStyle}>
-                  <option value="">Sin gremio</option>
+                  <option value="">Sin clasificación</option>
                   {gremios.map(g => (
                     <option key={g.id} value={g.id}>{g.nombre_gremio}</option>
                   ))}
@@ -535,9 +535,9 @@ export default function AliadosAdminList() {
                 const subgremios = gremios.find(g => Number(g.id) === Number(nuevoForm.gremio_id))?.subgremios ?? []
                 return (
                   <div>
-                    <label style={labelStyle}>Subgremio</label>
+                    <label style={labelStyle}>Subclasificación</label>
                     <select name="subgremio_id" value={nuevoForm.subgremio_id ?? ''} onChange={handleNuevoChange} style={inputStyle} disabled={subgremios.length === 0}>
-                      <option value="">{subgremios.length === 0 ? 'Este gremio no tiene subgremios' : 'Sin subgremio'}</option>
+                      <option value="">{subgremios.length === 0 ? 'Esta clasificación no tiene subclasificaciones' : 'Sin subclasificación'}</option>
                       {subgremios.map(s => (
                         <option key={s.id} value={s.id}>{s.nombre_subgremio}</option>
                       ))}
@@ -652,8 +652,8 @@ export default function AliadosAdminList() {
                   { label: 'Barrio',           value: selected.barrio },
                   { label: 'Dirección',        value: selected.dirrecion },
                   { label: 'Fecha registro',   value: selected.fecha_creacion },
-                  { label: 'Gremio',           value: selected.nombre_gremio },
-                  { label: 'Subgremio',        value: selected.nombre_subgremio },
+                  { label: 'Clasificación',    value: selected.nombre_gremio },
+                  { label: 'Subclasificación', value: selected.nombre_subgremio },
                 ].map(({ label, value }) => (
                   <div key={label}>
                     <span style={{ fontSize: '11px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</span>
@@ -718,9 +718,9 @@ export default function AliadosAdminList() {
                   <input type="text" name="dirrecion" value={form.dirrecion} onChange={handleChange} style={inputStyle} />
                 </div>
                 <div>
-                  <label style={labelStyle}>Gremio</label>
+                  <label style={labelStyle}>Clasificación</label>
                   <select name="gremio_id" value={form.gremio_id} onChange={handleChange} style={inputStyle}>
-                    <option value="">Sin gremio</option>
+                    <option value="">Sin clasificación</option>
                     {gremios.map(g => (
                       <option key={g.id} value={g.id}>{g.nombre_gremio}</option>
                     ))}
@@ -731,9 +731,9 @@ export default function AliadosAdminList() {
                   if (subgremios.length === 0) return null
                   return (
                     <div>
-                      <label style={labelStyle}>Subgremio</label>
+                      <label style={labelStyle}>Subclasificación</label>
                       <select name="subgremio_id" value={form.subgremio_id} onChange={handleChange} style={inputStyle}>
-                        <option value="">Sin subgremio</option>
+                        <option value="">Sin subclasificación</option>
                         {subgremios.map(s => (
                           <option key={s.id} value={s.id}>{s.nombre_subgremio}</option>
                         ))}

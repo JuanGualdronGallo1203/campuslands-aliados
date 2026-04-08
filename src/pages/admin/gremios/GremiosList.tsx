@@ -84,8 +84,8 @@ export default function GremiosList() {
     <>
       <div className="admin-topbar">
         <div>
-          <h1>Gremios</h1>
-          <p>Administra los gremios y sus subgremios</p>
+          <h1>Clasificaciones</h1>
+          <p>Administra las clasificaciones y sus subclasificaciones</p>
         </div>
         <button
           onClick={() => navigate(ROUTES.ADMIN_GREMIOS_NUEVO)}
@@ -94,14 +94,14 @@ export default function GremiosList() {
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
-          Nuevo gremio
+          Nueva clasificación
         </button>
       </div>
 
       <div className="admin-content">
         {loading && (
           <div style={{ color: '#9ca3af', fontSize: '14px', padding: '40px 0', textAlign: 'center' }}>
-            Cargando gremios...
+            Cargando clasificaciones...
           </div>
         )}
 
@@ -118,8 +118,8 @@ export default function GremiosList() {
               <circle cx="9" cy="7" r="4"/>
               <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
             </svg>
-            <p style={{ fontSize: '15px', marginBottom: '4px' }}>No hay gremios registrados</p>
-            <p style={{ fontSize: '13px' }}>Crea el primer gremio usando el botón de arriba</p>
+            <p style={{ fontSize: '15px', marginBottom: '4px' }}>No hay clasificaciones registradas</p>
+            <p style={{ fontSize: '13px' }}>Crea la primera clasificación usando el botón de arriba</p>
           </div>
         )}
 
@@ -194,7 +194,7 @@ export default function GremiosList() {
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                       <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
                     </svg>
-                    Subgremio
+                    Subclasificación
                   </button>
                   {confirmDeleteGremio === gremio.id ? (
                     <>
@@ -209,7 +209,7 @@ export default function GremiosList() {
                     <button
                       onClick={() => setConfirmDeleteGremio(gremio.id)}
                       style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '7px', color: '#f87171', fontSize: '13px', padding: '7px 10px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                      title="Eliminar gremio"
+                      title="Eliminar clasificación"
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <polyline points="3 6 5 6 21 6"/>
@@ -233,7 +233,7 @@ export default function GremiosList() {
                       <span style={{ fontSize: '13px', color: '#d1d5db' }}>{sub.nombre_subgremio}</span>
                       <button
                         onClick={() => handleEliminarSubgremio(sub.id, gremio.id)}
-                        title="Eliminar subgremio"
+                        title="Eliminar subclasificación"
                         style={{ background: 'transparent', border: 'none', color: '#6b7280', cursor: 'pointer', padding: '0', display: 'flex', alignItems: 'center', lineHeight: 1 }}
                       >
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -248,7 +248,7 @@ export default function GremiosList() {
                     <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                       <input
                         type="text"
-                        placeholder="Nombre del subgremio"
+                        placeholder="Nombre de la subclasificación"
                         value={nuevoSubgremio}
                         onChange={e => setNuevoSubgremio(e.target.value)}
                         autoFocus
