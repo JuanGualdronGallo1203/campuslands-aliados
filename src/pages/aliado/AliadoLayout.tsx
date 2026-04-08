@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { getAliadoPerfil } from '../../services/aliado.service'
 import { ROUTES } from '../../constants/routes'
+import CampanillaNotificaciones from '../../components/ui/CampanillaNotificaciones'
 import './AliadoLayout.css'
 
 const navItems = [
@@ -68,11 +69,15 @@ export default function AliadoLayout() {
   const navigate = useNavigate()
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [sinGremio, setSinGremio] = useState(false)
+  const [aliadoId, setAliadoId] = useState<number | null>(null)
 
   useEffect(() => {
     if (!user?.id) return
     getAliadoPerfil(user.id).then(({ data }) => {
-      if (data && !data.gremio_id) setSinGremio(true)
+      if (data) {
+        if (!data.gremio_id) setSinGremio(true)
+        setAliadoId(data.id)
+      }
     })
   }, [user])
 
@@ -124,6 +129,13 @@ export default function AliadoLayout() {
         </div>
       </aside>
 
+      {/* ── Campanita desktop (fija, top-right) ── */}
+      {aliadoId && (
+        <div className="campana-desktop" style={{ position: 'fixed', top: '18px', right: '20px', zIndex: 45 }}>
+          <CampanillaNotificaciones tipo="aliado" entityId={aliadoId} />
+        </div>
+      )}
+
       <main className="admin-main">
         <div className="admin-mobile-header">
           <button
@@ -138,6 +150,11 @@ export default function AliadoLayout() {
             </svg>
           </button>
           <span className="admin-mobile-brand">Portal Aliado</span>
+          {aliadoId && (
+            <div style={{ marginLeft: 'auto' }}>
+              <CampanillaNotificaciones tipo="aliado" entityId={aliadoId} />
+            </div>
+          )}
         </div>
         <Outlet />
       </main>
