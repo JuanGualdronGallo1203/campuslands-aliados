@@ -155,12 +155,12 @@ export default function ComercialList() {
               <tbody>
                 {comerciales.map(c => (
                   <tr key={c.id} style={{ borderBottom: '1px solid #1e2030' }}>
-                    <td style={{ padding: '14px 16px', color: '#f3f4f6', fontSize: '14px' }}>
+                    <td data-label="Nombre" style={{ padding: '14px 16px', color: '#f3f4f6', fontSize: '14px' }}>
                       {c.nombre} {c.apellido}
                     </td>
-                    <td style={{ padding: '14px 16px', color: '#9ca3af', fontSize: '14px' }}>{c.correo ?? '—'}</td>
-                    <td style={{ padding: '14px 16px', color: '#9ca3af', fontSize: '14px' }}>{c.telefono ?? '—'}</td>
-                    <td style={{ padding: '14px 16px' }}>
+                    <td data-label="Correo" style={{ padding: '14px 16px', color: '#9ca3af', fontSize: '14px' }}>{c.correo ?? '—'}</td>
+                    <td data-label="Teléfono" style={{ padding: '14px 16px', color: '#9ca3af', fontSize: '14px' }}>{c.telefono ?? '—'}</td>
+                    <td data-label="Estado" style={{ padding: '14px 16px' }}>
                       <button
                         onClick={() => handleToggle(c)}
                         style={{
@@ -173,7 +173,7 @@ export default function ComercialList() {
                         {c.activo ? 'Activo' : 'Inactivo'}
                       </button>
                     </td>
-                    <td style={{ padding: '14px 16px', display: 'flex', gap: '8px' }}>
+                    <td data-label="Acciones" style={{ padding: '14px 16px', display: 'flex', gap: '8px' }}>
                       <button
                         onClick={() => navigate(ROUTES.ADMIN_COMERCIALES_EDITAR.replace(':id', String(c.id)))}
                         style={{ padding: '6px 14px', background: '#232530', border: '1px solid #2e3040', borderRadius: '6px', color: '#9ca3af', fontSize: '13px', cursor: 'pointer' }}

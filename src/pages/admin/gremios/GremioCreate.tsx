@@ -49,7 +49,7 @@ export default function GremioCreate() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!user?.id) return
-    if (!nombre.trim()) { setError('El nombre del gremio es requerido.'); return }
+    if (!nombre.trim()) { setError('El nombre de la clasificación es requerido.'); return }
     const comisionNum = parseFloat(comision)
     if (isNaN(comisionNum) || comisionNum < 0) { setError('Ingresa una comisión válida.'); return }
 
@@ -67,8 +67,8 @@ export default function GremioCreate() {
     <>
       <div className="admin-topbar">
         <div>
-          <h1>Nuevo gremio</h1>
-          <p>Define el gremio, su comisión base y los subgremios que lo componen</p>
+          <h1>Nueva clasificación</h1>
+          <p>Define la clasificación, su comisión base y las subclasificaciones que la componen</p>
         </div>
       </div>
 
@@ -84,7 +84,7 @@ export default function GremioCreate() {
 
             {/* Nombre del gremio */}
             <div>
-              <label style={LABEL_STYLE}>Nombre del gremio <span style={{ color: '#f87171' }}>*</span></label>
+              <label style={LABEL_STYLE}>Nombre de la clasificación <span style={{ color: '#f87171' }}>*</span></label>
               <input
                 type="text"
                 placeholder="Ej: Tecnología"
@@ -113,7 +113,7 @@ export default function GremioCreate() {
             {/* Subgremios */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                <label style={{ ...LABEL_STYLE, marginBottom: 0 }}>Subgremios</label>
+                <label style={{ ...LABEL_STYLE, marginBottom: 0 }}>Subclasificaciones</label>
                 <button
                   type="button"
                   onClick={addSubgremio}
@@ -131,7 +131,7 @@ export default function GremioCreate() {
                   <div key={i} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     <input
                       type="text"
-                      placeholder={`Subgremio ${i + 1}`}
+                      placeholder={`Subclasificación ${i + 1}`}
                       value={sub}
                       onChange={e => updateSubgremio(i, e.target.value)}
                       style={{ ...INPUT_STYLE, flex: 1 }}
@@ -157,7 +157,7 @@ export default function GremioCreate() {
 
               {subgremios.every(s => !s.trim()) && (
                 <p style={{ fontSize: '12px', color: '#6b7280', marginTop: '6px' }}>
-                  Los subgremios son opcionales. Puedes dejarlos vacíos o agregarlos ahora.
+                  Las subclasificaciones son opcionales. Puedes dejarlas vacías o agregarlas ahora.
                 </p>
               )}
             </div>
@@ -176,7 +176,7 @@ export default function GremioCreate() {
                 disabled={loading}
                 style={{ flex: 1, padding: '11px', background: 'linear-gradient(135deg, #6366f1, #7c3aed)', border: 'none', borderRadius: '8px', color: '#fff', fontSize: '14px', fontWeight: 600, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}
               >
-                {loading ? 'Creando...' : 'Crear gremio'}
+                {loading ? 'Creando...' : 'Crear clasificación'}
               </button>
             </div>
           </form>

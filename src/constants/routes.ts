@@ -10,6 +10,7 @@ export const ROUTES = {
   ADMIN_ALIADOS: '/admin/aliados',
   ADMIN_ALIADO_DETAIL: '/admin/aliados/:id',
   ADMIN_LEADS: '/admin/leads',
+  ADMIN_REFERIDOS: '/admin/referidos',
   ADMIN_INFORMES: '/admin/informes',
   ADMIN_GREMIOS: '/admin/gremios',
   ADMIN_GREMIOS_NUEVO: '/admin/gremios/nuevo',

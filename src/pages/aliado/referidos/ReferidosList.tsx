@@ -151,17 +151,17 @@ export default function ReferidosList() {
                 <tbody>
                   {referidos.map(r => (
                     <tr key={r.id} style={{ borderBottom: '1px solid #1e2030' }}>
-                      <td style={{ padding: '13px 14px', color: '#f3f4f6', fontSize: '14px', fontWeight: 500, whiteSpace: 'nowrap' }}>
+                      <td data-label="Nombre" style={{ padding: '13px 14px', color: '#f3f4f6', fontSize: '14px', fontWeight: 500, whiteSpace: 'nowrap' }}>
                         {[r.nombre, r.segundo_nombre, r.apellido, r.segund_apellido].filter(Boolean).join(' ')}
                       </td>
-                      <td style={{ padding: '13px 14px', color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                      <td data-label="Edad" style={{ padding: '13px 14px', color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
                         {r.edad != null ? `${r.edad} años` : '—'}
                       </td>
-                      <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.interes ?? '—'}</td>
-                      <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.trazabilidad ?? '—'}</td>
-                      <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.jornada_interes ?? '—'}</td>
-                      <td style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af', whiteSpace: 'nowrap' }}>{r.nombre_comercial ?? '—'}</td>
-                      <td style={{ padding: '13px 14px', minWidth: '180px' }}>
+                      <td data-label="Interés" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.interes ?? '—'}</td>
+                      <td data-label="Trazabilidad" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.trazabilidad ?? '—'}</td>
+                      <td data-label="Jornada" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.jornada_interes ?? '—'}</td>
+                      <td data-label="Comercial" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af', whiteSpace: 'nowrap' }}>{r.nombre_comercial ?? '—'}</td>
+                      <td data-label="Comentarios" style={{ padding: '13px 14px', minWidth: '180px' }}>
                         <span
                           style={{ color: r.comentarios ? '#9ca3af' : '#4b5163', fontSize: '13px', display: 'block', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                           title={r.comentarios ?? ''}

@@ -12,6 +12,7 @@ export interface Referido {
   interes?: string
   trazabilidad?: string
   jornada_interes?: string
+  prioridad?: string
   seguimiento: boolean
   contactado: boolean
   comentarios?: string
@@ -30,6 +31,7 @@ export interface ReferidoFormData {
   interes?: string
   trazabilidad?: string
   jornada_interes?: string
+  prioridad?: string
   comentarios?: string
 }
 
@@ -91,7 +93,8 @@ export async function listarReferidos(
 
 export async function crearReferido(
   datos: ReferidoFormData,
-  codigoAliado: string
+  codigoAliado: string,
+  comercialId?: number
 ): Promise<ApiResponse<null>> {
   // 1. Insertar referido
   const { data: referido, error: refError } = await supabase
@@ -106,6 +109,7 @@ export async function crearReferido(
       interes: datos.interes || null,
       trazabilidad: datos.trazabilidad || null,
       jornada_interes: datos.jornada_interes || null,
+      prioridad: datos.prioridad || null,
       comentarios: datos.comentarios || null,
       codigo_aliado: codigoAliado,
       fecha_registro: new Date().toISOString(),
@@ -116,11 +120,18 @@ export async function crearReferido(
 
   if (refError) return { data: null, error: refError.message }
 
-  // 2. Asignar comercial via función SECURITY DEFINER (round-robin global)
-  const { error: asignError } = await supabase.rpc('asignar_comercial_a_referido', {
-    p_referido_id: referido.id,
-  })
-  if (asignError) return { data: null, error: asignError.message }
+  // 2. Asignar comercial: manual si se indicó, round-robin si no
+  if (comercialId) {
+    const { error: leadError } = await supabase
+      .from('leads')
+      .insert({ referido_id: referido.id, comercial_id: comercialId, fecha_creacion: new Date().toISOString() })
+    if (leadError) return { data: null, error: leadError.message }
+  } else {
+    const { error: asignError } = await supabase.rpc('asignar_comercial_a_referido', {
+      p_referido_id: referido.id,
+    })
+    if (asignError) return { data: null, error: asignError.message }
+  }
 
   return { data: null, error: null }
 }
@@ -145,4 +156,63 @@ export async function actualizarComentario(
     .update({ comentarios })
     .eq('id', id)
   return { data: null, error: error?.message ?? null }
+}
+
+export async function actualizarReferido(
+  id: number,
+  datos: Partial<ReferidoFormData>
+): Promise<ApiResponse<null>> {
+  const { error } = await supabase
+    .from('referido')
+    .update({
+      nombre: datos.nombre,
+      segundo_nombre: datos.segundo_nombre || null,
+      apellido: datos.apellido,
+      segund_apellido: datos.segund_apellido || null,
+      telefono: datos.telefono,
+      edad: datos.edad ?? null,
+      interes: datos.interes || null,
+      jornada_interes: datos.jornada_interes || null,
+      prioridad: datos.prioridad || null,
+      comentarios: datos.comentarios || null,
+    })
+    .eq('id', id)
+  return { data: null, error: error?.message ?? null }
+}
+
+export async function listarReferidosAdmin(
+  page: number,
+  search: string,
+  filtroInteres?: string,
+  filtroContactado?: boolean | null,
+  filtroPrioridad?: string
+): Promise<ApiResponse<ReferidosPage>> {
+  const from = page * PAGE_SIZE
+  const to = from + PAGE_SIZE - 1
+
+  let query = supabase
+    .from('referido')
+    .select(
+      `id, nombre, apellido, edad, telefono, interes, jornada_interes,
+       prioridad, contactado, codigo_aliado, fecha_registro`,
+      { count: 'exact' }
+    )
+    .order('fecha_registro', { ascending: false })
+    .range(from, to)
+
+  if (search.trim()) {
+    query = query.or(`nombre.ilike.%${search}%,apellido.ilike.%${search}%,codigo_aliado.ilike.%${search}%`)
+  }
+  if (filtroInteres) query = query.eq('interes', filtroInteres)
+  if (filtroPrioridad) query = query.eq('prioridad', filtroPrioridad)
+  if (filtroContactado !== null && filtroContactado !== undefined) {
+    query = query.eq('contactado', filtroContactado)
+  }
+
+  const { data, error, count } = await query
+
+  return {
+    data: { data: (data ?? []) as Referido[], total: count ?? 0 },
+    error: error?.message ?? null,
+  }
 }
