@@ -75,8 +75,12 @@ serve(async (req) => {
       })
     }
 
-    // Generar codigo_aliado con el id real: AL-XY-Z
-    const codigoAliado = generarCodigoAliado(nombre, documento, aliado.id)
+    // Generar codigo_aliado usando el conteo total de aliados (número secuencial sin huecos)
+    const { count: totalAliados } = await supabaseAdmin
+      .from('aliado')
+      .select('id', { count: 'exact', head: true })
+
+    const codigoAliado = generarCodigoAliado(nombre, documento, totalAliados ?? aliado.id)
 
     const { error: updateError } = await supabaseAdmin
       .from('aliado')

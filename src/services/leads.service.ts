@@ -19,7 +19,7 @@ export async function actualizarComercialLead(
     .eq('id', leadId)
 
   if (!error && leadActual) {
-    const ref = leadActual.referido as { nombre: string; apellido?: string } | null
+    const ref = leadActual.referido as unknown as { nombre: string; apellido?: string } | null
     const nombreLead = ref
       ? `${ref.nombre}${ref.apellido ? ' ' + ref.apellido : ''}`
       : 'un lead'
