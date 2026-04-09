@@ -198,7 +198,7 @@
 }
 
 .admin-topbar {
-  padding: 24px 32px;
+  padding: 24px 80px 24px 32px;
   border-bottom: 1px solid rgba(255,255,255,0.04);
   background: rgba(7, 7, 9, 0.85); /* Slightly transparent for blur */
   backdrop-filter: blur(24px);
@@ -274,8 +274,16 @@
   transition: opacity 0.3s;
 }
 
+/* ── Campanita: ocultar versión desktop en mobile (se muestra dentro del mobile-header) ── */
+.campana-desktop {
+  display: flex;
+}
+
 /* ── Media queries ── */
 @media (max-width: 860px) {
+  .campana-desktop {
+    display: none;
+  }
   .admin-mobile-header {
     display: flex;
   }

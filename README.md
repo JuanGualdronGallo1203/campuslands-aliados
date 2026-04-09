@@ -25,12 +25,9 @@ Crear un archivo `.env` en la raíz con:
 ```env
 VITE_SUPABASE_URL=https://<proyecto>.supabase.co
 VITE_SUPABASE_ANON_KEY=<anon_key>
-VITE_SUPABASE_ROLE_KEY=<service_role_key>   # Necesaria para operaciones de admin (crear/eliminar usuarios auth)
 VITE_N8N_BASE_URL=<url_instancia_n8n>       # Opcional
 VITE_N8N_API_KEY=<api_key_n8n>              # Opcional
 ```
-
-> `VITE_SUPABASE_ROLE_KEY` es la `service_role` key de Supabase. Se usa en `src/lib/supabaseAdmin.ts` para operaciones que requieren permisos elevados (crear/eliminar usuarios en `auth.users`). **Nunca exponerla públicamente.**
 
 ---
 
@@ -44,8 +41,17 @@ npm run dev
 Para build de producción:
 
 ```bash
-npm run build
+npm run typecheck    # Verifica tipos de TypeScript con --noEmit
+npm run build        # Compila el proyecto
 ```
+
+---
+
+## Diseño y UI Responsivo
+
+El proyecto implementa un estilo visual **Neo-Editorial Dark**, caracterizado por tipografías modernas, contrastes definidos, áreas de glassmorphism e interfaces que transmiten elegancia y modernidad.
+
+Toda la plataforma es completamente **Responsive (Mobile-First)**. Las tablas de datos en vistas móviles se transforman automáticamente en vistas de lista basadas en tarjetas (card-based layouts) haciendo uso de un patrón con atributos CSS `data-label`, evitando desplazamientos horizontales y mejorando sustancialmente la usabilidad en pantallas pequeñas.
 
 ---
 
@@ -63,7 +69,7 @@ El sistema tiene tres roles. Al iniciar sesión, se determina el rol consultando
 - `src/services/auth.service.ts` — login, logout, registro de aliados, `determinarRol()`
 - `src/context/AuthContext.tsx` — estado global del usuario autenticado
 - `src/lib/supabase.ts` — cliente Supabase anon
-- `src/lib/supabaseAdmin.ts` — cliente Supabase con service role
+> Las operaciones que requieren acceso elevado (como gestionar usuarios de Auth en Supabase, cambiar contraseñas o eliminar cuentas) se ejecutan a través de **Edge Functions** seguras en el servidor. Así no se necesita la llave Service Role en el frontend.
 
 ### Restricción por gremio (aliados)
 
@@ -85,11 +91,11 @@ Ejemplo sin doc:  AL-OM-7       (Omaira, sin documento, id: 7)
 ```
 
 **Flujo de generación** (en `registrarAliado()`, `src/services/auth.service.ts`):
-1. Se crea el usuario en `auth.users` (Supabase Auth)
-2. Se inserta el registro en la tabla `aliado` **sin código aún**
-3. Se obtiene el `id` generado por la BD
-4. Se calcula el código con `generarCodigoAliado(nombre, documento, id)`
-5. Se hace `UPDATE` al registro con el código final
+1. Se invoca una Edge Function (`registrar-aliado` o `admin-crear-aliado` dependiendo del contexto).
+2. La Edge Function crea el usuario en `auth.users` y lo inserta en la tabla `aliado`.
+3. Se obtiene el `id` generado por la base de datos de manera atómica.
+4. Se calcula el código con `generarCodigoAliado(nombre, documento, id)`.
+5. Se actualiza la tabla con el código final.
 
 > El código es la FK que vincula al aliado con sus referidos (`referido.codigo_aliado`). No cambia una vez creado.
 
@@ -140,6 +146,8 @@ src/
     │   │   └── GremioCreate.tsx      # Crear gremio con subgremios
     │   ├── leads/
     │   │   └── LeadsList.tsx         # Vista admin de todos los leads
+    │   ├── referidos/
+    │   │   └── ReferidosAdminList.tsx # Vista admin de todos los referidos del sistema
     │   └── informes/
     │       └── Informes.tsx          # Gráficas y reportes
     ├── aliado/
@@ -184,6 +192,7 @@ src/
 | `/admin/comerciales/:id/editar` | Formulario de edición |
 | `/admin/gremios` | Gestión de gremios y subgremios |
 | `/admin/leads` | Vista global de todos los leads |
+| `/admin/referidos` | Vista global de todos los referidos del sistema |
 | `/admin/informes` | Reportes gráficos |
 
 ### Aliado `/aliado/*`
@@ -315,6 +324,20 @@ Ver `obtenerSiguienteComercial()` en `src/services/referidos.service.ts`.
 | `calcReferidosPorMes` | Total de referidos agrupados por mes |
 | `calcJornada` | Distribución por jornada de interés |
 | `calcComisionesPorMes` | Total de comisiones pagadas por mes |
+
+---
+
+## Edge Functions (Supabase)
+
+El sistema utiliza **Edge Functions** desplegadas en Supabase (carpeta `supabase/functions/`) para gestionar de forma segura operaciones que requieren roles elevados (saltándose RLS en la base de datos o manejando Supabase Auth limitadas al admin). Esto incluye:
+
+- `registrar-aliado`: Crea al usuario en `auth.users` mediante registro público.
+- `admin-crear-aliado`: Creación segura de aliados por parte del administrador.
+- `admin-eliminar-aliado`: Eliminación en cascada del aliado de forma transaccional.
+- `admin-crear-comercial`: Creación de roles comerciales desde el admin.
+- `admin-eliminar-comercial`: Eliminación y validaciones requeridas de perfil comercial.
+- `admin-cambiar-password`: Reseteo de contraseñas de acceso gestionadas desde el panel de admin.
+- `aliado-cambiar-correo`: Permite que un aliado actualice su email en Supabase de forma segura.
 
 ---
 

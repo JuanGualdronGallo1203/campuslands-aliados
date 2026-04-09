@@ -24,7 +24,7 @@ function Podio({ top3 }: { top3: RankingRow[] }) {
   const colorMap: Record<number, string> = { 1: '#f59e0b', 2: '#e2e8f0', 3: '#d97706' }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '20px', height: '340px', paddingBottom: '10px', perspective: '1000px' }}>
+    <div className="podio-flex" style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', height: '340px', paddingBottom: '10px', perspective: '1000px' }}>
       <style>{`
         @keyframes crownFloat {
           0% { transform: translateY(0px) scale(1); filter: drop-shadow(0px 4px 12px rgba(245,158,11,0.4)); }
@@ -83,8 +83,7 @@ function Podio({ top3 }: { top3: RankingRow[] }) {
                <p style={{ margin: 0, color: '#ffffff', fontSize: '14px', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: '0.2px' }}>{r.nombre}</p>
              </div>
 
-             <div style={{ 
-               width: isFirst ? '120px' : '100px', 
+             <div className={isFirst ? "podio-pillar-1" : "podio-pillar-rest"} style={{ 
                height: heightMap[r.puesto], 
                background: `linear-gradient(to top, rgba(0,0,0,0.6) 0%, ${col}20 80%, ${col}40 100%)`, 
                borderTop: `4px solid ${col}`,
@@ -227,7 +226,7 @@ export default function AliadoRanking() {
 
         {/* Lado izquierdo: Podio */}
         {podium.length > 0 && (
-          <div style={{ background: 'rgba(255,255,255,0.02)', padding: '40px', borderRadius: '24px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
+          <div className="podio-container" style={{ background: 'rgba(255,255,255,0.02)', borderRadius: '24px', border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
             <h2 style={{ color: '#fff', fontSize: '20px', fontWeight: 600, margin: '0 0 48px', textAlign: 'center', letterSpacing: '0.1em', textTransform: 'uppercase', fontFamily: '"Clash Display", sans-serif' }}>Podio Mensual</h2>
             <Podio top3={podium} />
           </div>
