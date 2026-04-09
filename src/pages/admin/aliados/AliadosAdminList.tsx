@@ -406,7 +406,7 @@ export default function AliadosAdminList() {
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid #1e2030' }}>
-                  {['Nombre', 'Correo', 'Código', 'Ciudad', 'Estado', 'Acciones'].map(h => (
+                  {['Nombre', 'Correo', 'Teléfono', 'Código', 'Ciudad', 'Estado', 'Acciones'].map(h => (
                     <th key={h} style={thStyle}>{h}</th>
                   ))}
                 </tr>
@@ -416,6 +416,7 @@ export default function AliadosAdminList() {
                   <tr key={a.id} style={{ borderBottom: '1px solid #1e2030' }}>
                     <td data-label="Nombre" style={{ ...tdStyle, color: '#f3f4f6', fontWeight: 500 }}>{a.nombre} {a.apellido ?? ''}</td>
                     <td data-label="Correo" style={{ ...tdStyle, color: '#9ca3af' }}>{a.correo ?? '—'}</td>
+                    <td data-label="Teléfono" style={{ ...tdStyle, color: '#9ca3af' }}>{a.telefono ?? '—'}</td>
                     <td data-label="Código" style={{ ...tdStyle, color: '#818cf8', fontFamily: 'monospace', fontSize: '13px' }}>{a.codigo_aliado ?? '—'}</td>
                     <td data-label="Ciudad" style={{ ...tdStyle, color: '#9ca3af' }}>{a.ciudad ?? '—'}</td>
                     <td data-label="Estado" style={tdStyle}>
