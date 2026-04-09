@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { getComercialDatos } from '../../services/comercial.service'
 import { ROUTES } from '../../constants/routes'
+import CampanillaNotificaciones from '../../components/ui/CampanillaNotificaciones'
 import '../aliado/AliadoLayout.css'
 
 export default function ComercialLayout() {
@@ -12,6 +14,14 @@ export default function ComercialLayout() {
 
   const enLeads = location.pathname.startsWith('/comercial/leads')
   const [showLeadsMenu, setShowLeadsMenu] = useState(enLeads)
+  const [comercialId, setComercialId] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (!user?.id) return
+    getComercialDatos(user.id).then(({ data }) => {
+      if (data) setComercialId(data.id)
+    })
+  }, [user])
 
   async function handleLogout() {
     await signOut()
@@ -122,6 +132,13 @@ export default function ComercialLayout() {
         </div>
       </aside>
 
+      {/* ── Campanita desktop (fija, top-right) ── */}
+      {comercialId && (
+        <div className="campana-desktop" style={{ position: 'fixed', top: '18px', right: '20px', zIndex: 45 }}>
+          <CampanillaNotificaciones tipo="comercial" entityId={comercialId} />
+        </div>
+      )}
+
       <main className="admin-main">
         <div className="admin-mobile-header">
           <button
@@ -136,6 +153,11 @@ export default function ComercialLayout() {
             </svg>
           </button>
           <span className="admin-mobile-brand">Portal Comercial</span>
+          {comercialId && (
+            <div style={{ marginLeft: 'auto' }}>
+              <CampanillaNotificaciones tipo="comercial" entityId={comercialId} />
+            </div>
+          )}
         </div>
         <Outlet />
       </main>

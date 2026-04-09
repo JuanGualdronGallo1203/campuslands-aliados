@@ -66,6 +66,7 @@ export default function AliadosAdminList() {
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [sinGremio, setSinGremio] = useState(false)
+  const [conGremio, setConGremio] = useState(false)
   const [estadoFiltro, setEstadoFiltro] = useState<'todos' | 'activo' | 'inactivo'>('todos')
   const [selected, setSelected] = useState<AliadoAdmin | null>(null)
   const [editando, setEditando] = useState(false)
@@ -273,11 +274,12 @@ export default function AliadosAdminList() {
       a.codigo_aliado?.toLowerCase().includes(q) ||
       a.ciudad?.toLowerCase().includes(q)
     const matchSinGremio = !sinGremio || !a.gremio_id
+    const matchConGremio = !conGremio || !!a.gremio_id
     const matchEstado =
       estadoFiltro === 'todos' ||
       (estadoFiltro === 'activo' && a.estado_aliado) ||
       (estadoFiltro === 'inactivo' && !a.estado_aliado)
-    return matchSearch && matchSinGremio && matchEstado
+    return matchSearch && matchSinGremio && matchConGremio && matchEstado
   })
 
   const thStyle = {
@@ -349,7 +351,7 @@ export default function AliadosAdminList() {
             }}
           />
           <button
-            onClick={() => setSinGremio(v => !v)}
+            onClick={() => { setSinGremio(v => !v); setConGremio(false) }}
             style={{
               padding: '9px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 600,
               cursor: 'pointer', whiteSpace: 'nowrap',
@@ -359,6 +361,18 @@ export default function AliadosAdminList() {
             }}
           >
             {sinGremio ? 'Sin clasificación ✕' : 'Sin clasificación'}
+          </button>
+          <button
+            onClick={() => { setConGremio(v => !v); setSinGremio(false) }}
+            style={{
+              padding: '9px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 600,
+              cursor: 'pointer', whiteSpace: 'nowrap',
+              background: conGremio ? 'rgba(16,185,129,0.15)' : '#1a1c25',
+              border: conGremio ? '1px solid rgba(16,185,129,0.5)' : '1px solid #2e3040',
+              color: conGremio ? '#6ee7b7' : '#9ca3af',
+            }}
+          >
+            {conGremio ? 'Con clasificación ✕' : 'Con clasificación'}
           </button>
           {(['todos', 'activo', 'inactivo'] as const).map(op => (
             <button
