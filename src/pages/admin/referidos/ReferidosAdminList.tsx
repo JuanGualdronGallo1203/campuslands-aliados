@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  listarReferidosAdmin, crearReferido, actualizarReferido,
+  listarReferidosAdmin, crearReferido, actualizarReferido, eliminarReferido,
   type Referido, type ReferidoFormData,
 } from '../../../services/referidos.service'
 import { listarAliadosAdmin, type AliadoAdmin } from '../../../services/aliado.service'
 import { listarComerciales } from '../../../services/comerciales.service'
 import type { Comercial } from '../../../types'
+import ImportarReferidosModal from './ImportarReferidosModal'
 
 const INTERESES = ['Interesado', 'No interesado', 'Indeciso']
 const PRIORIDADES = ['Baja', 'Media', 'Alta', 'VIP']
@@ -80,6 +81,7 @@ export default function ReferidosAdminList() {
   const [filtroContactado, setFiltroContactado] = useState<'' | 'true' | 'false'>('')
 
   // Modal
+  const [showImportar, setShowImportar] = useState(false)
   const [showModal, setShowModal] = useState(false)
   const [modalMode, setModalMode] = useState<ModalMode>('crear')
   const [editId, setEditId] = useState<number | null>(null)
@@ -90,6 +92,8 @@ export default function ReferidosAdminList() {
   const [form, setForm] = useState<ReferidoFormData>(FORM_INIT)
   const [guardando, setGuardando] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [eliminandoId, setEliminandoId] = useState<number | null>(null)
+  const [confirmEliminarId, setConfirmEliminarId] = useState<number | null>(null)
   const modalRef = useRef<HTMLDivElement>(null)
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
@@ -184,6 +188,15 @@ export default function ReferidosAdminList() {
     cargarReferidos()
   }
 
+  async function handleEliminar(id: number) {
+    setEliminandoId(id)
+    const { error } = await eliminarReferido(id)
+    setEliminandoId(null)
+    setConfirmEliminarId(null)
+    if (error) { setError(error); return }
+    cargarReferidos()
+  }
+
   function handleSearch(value: string) { setSearch(value); setPage(0) }
   function handleFiltro(setter: (v: any) => void, value: any) { setter(value); setPage(0) }
 
@@ -202,6 +215,12 @@ export default function ReferidosAdminList() {
             onChange={e => handleSearch(e.target.value)}
             style={{ ...selectStyle, width: '260px' }}
           />
+          <button
+            onClick={() => setShowImportar(true)}
+            style={{ background: 'none', border: '1px solid #2e3040', borderRadius: '8px', padding: '9px 18px', color: '#9ca3af', fontSize: '14px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
+          >
+            Importar
+          </button>
           <button
             onClick={abrirCrear}
             style={{ background: '#6366f1', border: 'none', borderRadius: '8px', padding: '9px 18px', color: '#fff', fontSize: '14px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
@@ -272,17 +291,52 @@ export default function ReferidosAdminList() {
                       <td style={{ padding: '14px 16px' }}><Badge text={r.prioridad} map={PRIORIDAD_COLOR} /></td>
                       <td style={{ padding: '14px 16px' }}><ContactadoBadge value={r.contactado} /></td>
                       <td style={{ padding: '14px 16px' }}>
-                        <button
-                          onClick={() => abrirEditar(r)}
-                          title="Editar referido"
-                          style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.25)', borderRadius: '7px', padding: '6px 10px', color: '#818cf8', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '13px', fontWeight: 500, whiteSpace: 'nowrap' }}
-                        >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-                            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
-                            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                          </svg>
-                          Editar
-                        </button>
+                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                          <button
+                            onClick={() => abrirEditar(r)}
+                            title="Editar referido"
+                            style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.25)', borderRadius: '7px', padding: '6px 10px', color: '#818cf8', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '13px', fontWeight: 500, whiteSpace: 'nowrap' }}
+                          >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                              <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                              <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                            </svg>
+                            Editar
+                          </button>
+                          {confirmEliminarId === r.id ? (
+                            <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                              <button
+                                onClick={() => handleEliminar(r.id)}
+                                disabled={eliminandoId === r.id}
+                                title="Confirmar eliminación"
+                                style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', borderRadius: '7px', padding: '6px 10px', color: '#f87171', cursor: eliminandoId === r.id ? 'default' : 'pointer', fontSize: '13px', fontWeight: 600, whiteSpace: 'nowrap' }}
+                              >
+                                {eliminandoId === r.id ? '...' : 'Confirmar'}
+                              </button>
+                              <button
+                                onClick={() => setConfirmEliminarId(null)}
+                                title="Cancelar"
+                                style={{ background: 'none', border: '1px solid #2e3040', borderRadius: '7px', padding: '6px 8px', color: '#6b7280', cursor: 'pointer', fontSize: '13px' }}
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => setConfirmEliminarId(r.id)}
+                              title="Eliminar referido"
+                              style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '7px', padding: '6px 10px', color: '#f87171', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '13px', fontWeight: 500, whiteSpace: 'nowrap' }}
+                            >
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/>
+                                <path d="M10 11v6M14 11v6"/>
+                                <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/>
+                              </svg>
+                              Eliminar
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -449,6 +503,16 @@ export default function ReferidosAdminList() {
             </div>
           </div>
         </div>
+      )}
+
+      {showImportar && (
+        <ImportarReferidosModal
+          onClose={() => setShowImportar(false)}
+          onImportado={async () => {
+            const { data } = await listarReferidosAdmin(0, '')
+            if (data) { setReferidos(data.data); setTotal(data.total) }
+          }}
+        />
       )}
     </>
   )
