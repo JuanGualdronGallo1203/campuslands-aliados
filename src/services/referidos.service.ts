@@ -180,6 +180,20 @@ export async function actualizarReferido(
   return { data: null, error: error?.message ?? null }
 }
 
+export async function eliminarReferido(id: number): Promise<ApiResponse<null>> {
+  const { error: leadsError } = await supabase
+    .from('leads')
+    .delete()
+    .eq('referido_id', id)
+  if (leadsError) return { data: null, error: leadsError.message }
+
+  const { error } = await supabase
+    .from('referido')
+    .delete()
+    .eq('id', id)
+  return { data: null, error: error?.message ?? null }
+}
+
 export async function listarReferidosAdmin(
   page: number,
   search: string,
