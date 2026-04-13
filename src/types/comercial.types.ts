@@ -7,6 +7,7 @@ export interface Comercial {
   creado_por?: number
   auth_user_id?: string
   activo: boolean
+  solo_asignacion_manual?: boolean
 }
 
 export interface ComercialFormData {

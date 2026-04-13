@@ -220,8 +220,8 @@ export default function ReferidosList() {
                   <input name="nombre" type="text" required value={form.nombre} onChange={e => setForm(prev => ({ ...prev, nombre: e.target.value }))} style={inputStyle} placeholder="Primer nombre" />
                 </div>
                 <div>
-                  <label style={labelStyle}>Primer apellido <span style={{ color: '#f87171' }}>*</span></label>
-                  <input name="apellido" type="text" required value={form.apellido} onChange={e => setForm(prev => ({ ...prev, apellido: e.target.value }))} style={inputStyle} placeholder="Primer apellido" />
+                  <label style={labelStyle}>Primer apellido</label>
+                  <input name="apellido" type="text" value={form.apellido ?? ''} onChange={e => setForm(prev => ({ ...prev, apellido: e.target.value }))} style={inputStyle} placeholder="Primer apellido" />
                 </div>
               </div>
 

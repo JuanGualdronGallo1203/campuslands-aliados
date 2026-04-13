@@ -17,6 +17,7 @@ export interface Referido {
   contactado: boolean
   comentarios?: string
   codigo_aliado?: string
+  nombre_aliado?: string
   telefono?: string
   nombre_comercial?: string
 }
@@ -24,7 +25,7 @@ export interface Referido {
 export interface ReferidoFormData {
   nombre: string
   segundo_nombre?: string
-  apellido: string
+  apellido?: string
   segund_apellido?: string
   telefono: string
   edad?: number
@@ -91,18 +92,35 @@ export async function listarReferidos(
   }
 }
 
+export async function validarTelefonoEnSheets(
+  telefono: string
+): Promise<ApiResponse<{ permitido: boolean; mensaje?: string }>> {
+  const { data, error } = await supabase.functions.invoke('validar-telefono-sheets', {
+    body: { telefono },
+  })
+  if (error) return { data: null, error: error.message }
+  return { data: data as { permitido: boolean; mensaje?: string }, error: null }
+}
+
 export async function crearReferido(
   datos: ReferidoFormData,
   codigoAliado: string,
   comercialId?: number
 ): Promise<ApiResponse<null>> {
-  // 1. Insertar referido
+  // 1. Validar teléfono contra Google Sheets
+  const { data: validacion, error: validError } = await validarTelefonoEnSheets(datos.telefono)
+  if (validError) return { data: null, error: `Error al validar teléfono: ${validError}` }
+  if (validacion && !validacion.permitido) {
+    return { data: null, error: validacion.mensaje ?? 'El teléfono no puede ser registrado.' }
+  }
+
+  // 2. Insertar referido
   const { data: referido, error: refError } = await supabase
     .from('referido')
     .insert({
       nombre: datos.nombre,
       segundo_nombre: datos.segundo_nombre || null,
-      apellido: datos.apellido,
+      apellido: datos.apellido || null,
       segund_apellido: datos.segund_apellido || null,
       telefono: datos.telefono,
       edad: datos.edad ?? null,
@@ -120,7 +138,7 @@ export async function crearReferido(
 
   if (refError) return { data: null, error: refError.message }
 
-  // 2. Asignar comercial: manual si se indicó, round-robin si no
+  // 3. Asignar comercial: manual si se indicó, round-robin si no
   if (comercialId) {
     const { error: leadError } = await supabase
       .from('leads')
@@ -180,6 +198,20 @@ export async function actualizarReferido(
   return { data: null, error: error?.message ?? null }
 }
 
+export async function eliminarReferido(id: number): Promise<ApiResponse<null>> {
+  const { error: leadsError } = await supabase
+    .from('leads')
+    .delete()
+    .eq('referido_id', id)
+  if (leadsError) return { data: null, error: leadsError.message }
+
+  const { error } = await supabase
+    .from('referido')
+    .delete()
+    .eq('id', id)
+  return { data: null, error: error?.message ?? null }
+}
+
 export async function listarReferidosAdmin(
   page: number,
   search: string,
@@ -193,8 +225,9 @@ export async function listarReferidosAdmin(
   let query = supabase
     .from('referido')
     .select(
-      `id, nombre, apellido, edad, telefono, interes, jornada_interes,
-       prioridad, contactado, codigo_aliado, fecha_registro`,
+      `id, nombre, segundo_nombre, apellido, segund_apellido, edad, telefono, interes, jornada_interes,
+       prioridad, contactado, codigo_aliado, fecha_registro, comentarios,
+       aliado!referido_codigo_aliado_fkey(nombre, apellido)`,
       { count: 'exact' }
     )
     .order('fecha_registro', { ascending: false })
@@ -211,8 +244,16 @@ export async function listarReferidosAdmin(
 
   const { data, error, count } = await query
 
+  const referidos = (data ?? []).map((r: any) => ({
+    ...r,
+    nombre_aliado: r.aliado
+      ? `${r.aliado.nombre ?? ''} ${r.aliado.apellido ?? ''}`.trim()
+      : undefined,
+    aliado: undefined,
+  }))
+
   return {
-    data: { data: (data ?? []) as Referido[], total: count ?? 0 },
+    data: { data: referidos as Referido[], total: count ?? 0 },
     error: error?.message ?? null,
   }
 }
