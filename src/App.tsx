@@ -23,6 +23,7 @@ import DatosBancarios from './pages/aliado/datosBancarios/DatosBancarios'
 import MisDatos from './pages/aliado/misDatos/MisDatos'
 import AliadoRanking from './pages/aliado/ranking/AliadoRanking'
 import AliadosAdminList from './pages/admin/aliados/AliadosAdminList'
+import AdminMisDatos from './pages/admin/misDatos/AdminMisDatos'
 import ReferidosAdminList from './pages/admin/referidos/ReferidosAdminList'
 import GremiosList from './pages/admin/gremios/GremiosList'
 import GremioCreate from './pages/admin/gremios/GremioCreate'
@@ -52,6 +53,7 @@ function App() {
               <Route path="informes" element={<Informes />} />
               <Route path="gremios" element={<GremiosList />} />
               <Route path="gremios/nuevo" element={<GremioCreate />} />
+              <Route path="mis-datos" element={<AdminMisDatos />} />
             </Route>
           </Route>
 

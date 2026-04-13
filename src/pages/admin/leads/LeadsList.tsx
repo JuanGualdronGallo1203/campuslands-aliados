@@ -224,7 +224,7 @@ export default function LeadsList() {
                 <option value="">Seleccionar comercial...</option>
                 {comerciales.map(c => (
                   <option key={c.id} value={c.id}>
-                    {c.nombre} {c.apellido ?? ''}
+                    {c.nombre} {c.apellido ?? ''}{c.solo_asignacion_manual ? ' (solo asignación manual)' : ''}
                   </option>
                 ))}
               </select>

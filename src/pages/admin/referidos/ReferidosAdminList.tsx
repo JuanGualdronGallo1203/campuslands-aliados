@@ -64,7 +64,7 @@ const FORM_INIT: ReferidoFormData = {
 }
 
 const PAGE_SIZE = 50
-const HEADERS = ['Nombre', 'Apellido', 'Código Aliado', 'Interés', 'Jornada', 'Teléfono', 'Edad', 'Prioridad', 'Contactado', '']
+const HEADERS = ['Nombre', 'Apellido', 'Código / Nombre Aliado', 'Interés', 'Jornada', 'Teléfono', 'Edad', 'Prioridad', 'Contactado', '']
 
 type ModalMode = 'crear' | 'editar'
 
@@ -167,7 +167,6 @@ export default function ReferidosAdminList() {
 
   async function handleGuardar() {
     if (!form.nombre.trim()) { setFormError('El nombre es obligatorio.'); return }
-    if (!form.apellido.trim()) { setFormError('El apellido es obligatorio.'); return }
     if (!form.telefono.trim()) { setFormError('El teléfono es obligatorio.'); return }
 
     setGuardando(true)
@@ -279,9 +278,16 @@ export default function ReferidosAdminList() {
                       <td style={{ padding: '14px 16px', color: '#f3f4f6', fontSize: '14px', whiteSpace: 'nowrap' }}>{r.apellido ?? '—'}</td>
                       <td style={{ padding: '14px 16px' }}>
                         {r.codigo_aliado ? (
-                          <span style={{ fontFamily: 'monospace', fontSize: '13px', color: '#818cf8', background: 'rgba(99,102,241,0.1)', padding: '2px 8px', borderRadius: '6px' }}>
-                            {r.codigo_aliado}
-                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                            {r.nombre_aliado && (
+                              <span style={{ fontSize: '13px', color: '#f3f4f6', fontWeight: 500 }}>
+                                {r.nombre_aliado}
+                              </span>
+                            )}
+                            <span style={{ fontFamily: 'monospace', fontSize: '12px', color: '#818cf8', background: 'rgba(99,102,241,0.1)', padding: '2px 8px', borderRadius: '6px', alignSelf: 'flex-start' }}>
+                              {r.codigo_aliado}
+                            </span>
+                          </div>
                         ) : <span style={{ color: '#4b5163' }}>—</span>}
                       </td>
                       <td style={{ padding: '14px 16px' }}><Badge text={r.interes} map={INTERES_COLOR} /></td>
@@ -407,7 +413,7 @@ export default function ReferidosAdminList() {
                       <option value="">Asignar automáticamente</option>
                       {comerciales.map(c => (
                         <option key={c.id} value={c.id}>
-                          {c.nombre} {c.apellido ?? ''}
+                          {c.nombre} {c.apellido ?? ''}{c.solo_asignacion_manual ? ' (solo asignación manual)' : ''}
                         </option>
                       ))}
                     </select>
@@ -426,8 +432,8 @@ export default function ReferidosAdminList() {
               </div>
 
               <div>
-                <label style={labelStyle}>Apellido *</label>
-                <input value={form.apellido} onChange={e => setField('apellido', e.target.value)} style={inputStyle} placeholder="Apellido" />
+                <label style={labelStyle}>Apellido</label>
+                <input value={form.apellido ?? ''} onChange={e => setField('apellido', e.target.value)} style={inputStyle} placeholder="Opcional" />
               </div>
 
               <div>

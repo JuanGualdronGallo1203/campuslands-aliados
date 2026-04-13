@@ -116,7 +116,7 @@ export default function ImportarReferidosModal({ onClose, onImportado }: Props) 
   const camposMapeados    = CAMPOS_SISTEMA.filter(c => mapeo[c.key])
   const faltanRequeridos  = CAMPOS_SISTEMA.filter(c => c.required && !mapeo[c.key])
 
-  const preview = filas.slice(0, 3).map(fila => {
+  const preview = filas.map(fila => {
     const row: Record<string, string> = {}
     camposMapeados.forEach(c => { row[c.label] = fila[mapeo[c.key]] ?? '' })
     return row
@@ -133,7 +133,7 @@ export default function ImportarReferidosModal({ onClose, onImportado }: Props) 
     for (let i = 0; i < filas.length; i++) {
       const fila = filas[i]
       const nombre       = String(fila[mapeo['nombre']]        ?? '').trim()
-      const codigoAliado = String(fila[mapeo['codigo_aliado']] ?? '').trim()
+      const codigoAliado = String(fila[mapeo['codigo_aliado']] ?? '').trim().toUpperCase()
 
       if (!nombre || !codigoAliado) {
         res.push({ fila: i + 2, nombre: nombre || '—', codigoAliado, ok: false, error: 'Nombre o código aliado vacío' })
@@ -155,14 +155,11 @@ export default function ImportarReferidosModal({ onClose, onImportado }: Props) 
         comentarios:     mapeo['comentarios']     ? String(fila[mapeo['comentarios']] ?? '').trim()     || undefined : undefined,
       }
 
-      // Resolver comercial por nombre
+      // Resolver comercial por teléfono
       let comercialId: number | undefined
       if (mapeo['comercial']) {
-        const nombreComercial = String(fila[mapeo['comercial']] ?? '').trim().toLowerCase()
-        const match = comerciales.find(c =>
-          `${c.nombre} ${c.apellido ?? ''}`.trim().toLowerCase() === nombreComercial ||
-          c.nombre.toLowerCase() === nombreComercial
-        )
+        const telefonoComercial = String(fila[mapeo['comercial']] ?? '').trim()
+        const match = comerciales.find(c => String(c.telefono ?? '') === telefonoComercial)
         if (match) comercialId = match.id
       }
 
@@ -242,7 +239,7 @@ export default function ImportarReferidosModal({ onClose, onImportado }: Props) 
                   {campo.label}{campo.required && <span style={{ color: '#f87171' }}> *</span>}
                   {campo.key === 'comercial' && (
                     <span style={{ display: 'block', fontSize: '11px', color: '#6b7280', fontWeight: 400 }}>
-                      nombre completo del comercial
+                      teléfono del comercial
                     </span>
                   )}
                 </label>
@@ -262,8 +259,8 @@ export default function ImportarReferidosModal({ onClose, onImportado }: Props) 
             {/* Vista previa */}
             {camposMapeados.length > 0 && (
               <div style={{ marginTop: '8px' }}>
-                <p style={{ ...s.label as React.CSSProperties, marginBottom: '8px' }}>Vista previa (primeras 3 filas)</p>
-                <div style={{ overflowX: 'auto', borderRadius: '8px', border: '1px solid #2e3040' }}>
+                <p style={{ ...s.label as React.CSSProperties, marginBottom: '8px' }}>Vista previa ({filas.length} filas)</p>
+                <div style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: '260px', borderRadius: '8px', border: '1px solid #2e3040' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                     <thead>
                       <tr style={{ background: '#0d0e14' }}>
