@@ -14,6 +14,7 @@ export const ROUTES = {
   ADMIN_INFORMES: '/admin/informes',
   ADMIN_GREMIOS: '/admin/gremios',
   ADMIN_GREMIOS_NUEVO: '/admin/gremios/nuevo',
+  ADMIN_MIS_DATOS: '/admin/mis-datos',
   COMERCIAL_HOME: '/comercial',
   COMERCIAL_LEADS: '/comercial/leads',
   COMERCIAL_LEADS_CONTACTADOS: '/comercial/leads/contactados',

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as XLSX from 'xlsx'
 import { crearAliado, type NuevoAliadoData } from '../../../services/aliado.service'
+import { listarGremiosAdmin, type GremioData } from '../../../services/gremio.service'
 
 // Campos del sistema disponibles para mapear
 const CAMPOS_SISTEMA = [
@@ -15,6 +16,8 @@ const CAMPOS_SISTEMA = [
   { key: 'barrio',           label: 'Barrio',           required: false },
   { key: 'dirrecion',        label: 'Dirección',        required: false },
   { key: 'fecha_nacimiento', label: 'Fecha nacimiento', required: false },
+  { key: 'gremio',           label: 'Gremio',           required: false },
+  { key: 'subgremio',        label: 'Subgremio',        required: false },
 ]
 
 type Mapeo = Record<string, string> // campoClave → columnaArchivo
@@ -78,6 +81,7 @@ export default function ImportarAliadosModal({ onClose, onImportado }: Props) {
 
   // Step 2: mapeo
   const [mapeo, setMapeo] = useState<Mapeo>({})
+  const [gremios, setGremios] = useState<GremioData[]>([])
 
   // Step 3: importando
   const [importando, setImportando] = useState(false)
@@ -85,6 +89,10 @@ export default function ImportarAliadosModal({ onClose, onImportado }: Props) {
   const [resultados, setResultados] = useState<ResultadoFila[] | null>(null)
 
   const paso = resultados ? 3 : columnas.length > 0 ? 2 : 1
+
+  useEffect(() => {
+    listarGremiosAdmin().then(({ data }) => { if (data) setGremios(data) })
+  }, [])
 
   // ── Paso 1: leer archivo ──────────────────────────────────────────
   function handleArchivo(e: React.ChangeEvent<HTMLInputElement>) {
@@ -137,7 +145,7 @@ export default function ImportarAliadosModal({ onClose, onImportado }: Props) {
       if (!telefono || !nombre) {
         res.push({ fila: i + 2, nombre: nombre || '—', telefono, ok: false, error: 'Nombre o teléfono vacío' })
         setProgreso(Math.round(((i + 1) / filas.length) * 100))
-        continue
+        break
       }
 
       const datos: NuevoAliadoData = {
@@ -155,9 +163,23 @@ export default function ImportarAliadosModal({ onClose, onImportado }: Props) {
         documento:        mapeo['documento']        ? Number(fila[mapeo['documento']]) || undefined        : undefined,
       }
 
+      if (mapeo['gremio']) {
+        const nombreGremio = String(fila[mapeo['gremio']] ?? '').trim().toLowerCase()
+        const gremio = gremios.find(g => g.nombre_gremio.toLowerCase() === nombreGremio)
+        if (gremio) {
+          datos.gremio_id = gremio.id
+          if (mapeo['subgremio']) {
+            const nombreSub = String(fila[mapeo['subgremio']] ?? '').trim().toLowerCase()
+            const sub = gremio.subgremios.find(s => s.nombre_subgremio.toLowerCase() === nombreSub)
+            if (sub) datos.subgremio_id = sub.id
+          }
+        }
+      }
+
       const { error } = await crearAliado(datos)
       res.push({ fila: i + 2, nombre, telefono, ok: !error, error: error ?? undefined })
       setProgreso(Math.round(((i + 1) / filas.length) * 100))
+      if (error) break
     }
 
     setResultados(res)
@@ -321,36 +343,47 @@ export default function ImportarAliadosModal({ onClose, onImportado }: Props) {
                 <p style={{ margin: 0, fontSize: '28px', fontWeight: 700, color: '#fca5a5' }}>{fallidos}</p>
                 <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#9ca3af' }}>Fallidos</p>
               </div>
+              <div style={{ flex: 1, background: 'rgba(107,114,128,0.1)', border: '1px solid rgba(107,114,128,0.3)', borderRadius: '10px', padding: '16px', textAlign: 'center' }}>
+                <p style={{ margin: 0, fontSize: '28px', fontWeight: 700, color: '#d1d5db' }}>{filas.length - exitosos - fallidos}</p>
+                <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#9ca3af' }}>Sin procesar</p>
+              </div>
             </div>
 
             {fallidos > 0 && (
-              <div style={{ border: '1px solid #2e3040', borderRadius: '8px', overflow: 'hidden', maxHeight: '260px', overflowY: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-                  <thead>
-                    <tr style={{ background: '#0d0e14', position: 'sticky', top: 0 }}>
-                      <th style={{ padding: '8px 12px', color: '#6b7280', textAlign: 'left' }}>Fila</th>
-                      <th style={{ padding: '8px 12px', color: '#6b7280', textAlign: 'left' }}>Nombre</th>
-                      <th style={{ padding: '8px 12px', color: '#6b7280', textAlign: 'left' }}>Teléfono</th>
-                      <th style={{ padding: '8px 12px', color: '#6b7280', textAlign: 'left' }}>Estado</th>
-                      <th style={{ padding: '8px 12px', color: '#6b7280', textAlign: 'left' }}>Error</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {resultados.filter(r => !r.ok).map((r, i) => (
-                      <tr key={i} style={{ borderTop: '1px solid #2e3040' }}>
-                        <td data-label="Fila" style={{ padding: '8px 12px', color: '#9ca3af' }}>{r.fila}</td>
-                        <td data-label="Nombre" style={{ padding: '8px 12px', color: '#f3f4f6' }}>{r.nombre}</td>
-                        <td data-label="Teléfono" style={{ padding: '8px 12px', color: '#f3f4f6' }}>{r.telefono}</td>
-                        <td data-label="Estado" style={{ padding: '8px 12px' }}>
-                          <span style={{ ...s.tag, background: 'rgba(239,68,68,0.15)', color: '#fca5a5' }}>Error</span>
-                        </td>
-                        <td data-label="Error" style={{ padding: '8px 12px', color: '#f87171', fontSize: '11px' }}>{r.error}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '8px', padding: '10px 14px', fontSize: '13px', color: '#fcd34d' }}>
+                La importación se detuvo en la fila {resultados.find(r => !r.ok)?.fila}. Corrige el error y vuelve a importar desde esa fila.
               </div>
             )}
+
+            <div style={{ border: '1px solid #2e3040', borderRadius: '8px', overflow: 'hidden', maxHeight: '260px', overflowY: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                <thead>
+                  <tr style={{ background: '#0d0e14', position: 'sticky', top: 0 }}>
+                    <th style={{ padding: '8px 12px', color: '#6b7280', textAlign: 'left' }}>Fila</th>
+                    <th style={{ padding: '8px 12px', color: '#6b7280', textAlign: 'left' }}>Nombre</th>
+                    <th style={{ padding: '8px 12px', color: '#6b7280', textAlign: 'left' }}>Teléfono</th>
+                    <th style={{ padding: '8px 12px', color: '#6b7280', textAlign: 'left' }}>Estado</th>
+                    <th style={{ padding: '8px 12px', color: '#6b7280', textAlign: 'left' }}>Error</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {resultados.map((r, i) => (
+                    <tr key={i} style={{ borderTop: '1px solid #2e3040' }}>
+                      <td data-label="Fila" style={{ padding: '8px 12px', color: '#9ca3af' }}>{r.fila}</td>
+                      <td data-label="Nombre" style={{ padding: '8px 12px', color: '#f3f4f6' }}>{r.nombre}</td>
+                      <td data-label="Teléfono" style={{ padding: '8px 12px', color: '#f3f4f6' }}>{r.telefono}</td>
+                      <td data-label="Estado" style={{ padding: '8px 12px' }}>
+                        {r.ok
+                          ? <span style={{ ...s.tag, background: 'rgba(16,185,129,0.15)', color: '#6ee7b7' }}>OK</span>
+                          : <span style={{ ...s.tag, background: 'rgba(239,68,68,0.15)', color: '#fca5a5' }}>Error</span>
+                        }
+                      </td>
+                      <td data-label="Error" style={{ padding: '8px 12px', color: '#f87171', fontSize: '11px' }}>{r.error ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
             <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>
               La contraseña de cada aliado importado es su número de teléfono.
