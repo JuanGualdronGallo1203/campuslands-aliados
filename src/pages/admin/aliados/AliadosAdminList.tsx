@@ -68,6 +68,7 @@ export default function AliadosAdminList() {
   const [sinGremio, setSinGremio] = useState(false)
   const [conGremio, setConGremio] = useState(false)
   const [estadoFiltro, setEstadoFiltro] = useState<'todos' | 'activo' | 'inactivo'>('todos')
+  const [gremioFiltro, setGremioFiltro] = useState<string>('')
   const [selected, setSelected] = useState<AliadoAdmin | null>(null)
   const [editando, setEditando] = useState(false)
   const [form, setForm] = useState<FormData | null>(null)
@@ -275,11 +276,12 @@ export default function AliadosAdminList() {
       a.ciudad?.toLowerCase().includes(q)
     const matchSinGremio = !sinGremio || !a.gremio_id
     const matchConGremio = !conGremio || !!a.gremio_id
+    const matchGremio = !gremioFiltro || String(a.gremio_id) === gremioFiltro
     const matchEstado =
       estadoFiltro === 'todos' ||
       (estadoFiltro === 'activo' && a.estado_aliado) ||
       (estadoFiltro === 'inactivo' && !a.estado_aliado)
-    return matchSearch && matchSinGremio && matchConGremio && matchEstado
+    return matchSearch && matchSinGremio && matchConGremio && matchGremio && matchEstado
   })
 
   const thStyle = {
@@ -293,7 +295,11 @@ export default function AliadosAdminList() {
       <div className="admin-topbar">
         <div>
           <h1>Aliados</h1>
-          <p>{aliados.length} aliado{aliados.length !== 1 ? 's' : ''} registrados</p>
+          <p>
+            {filtrados.length !== aliados.length
+              ? `${filtrados.length} de ${aliados.length} aliado${aliados.length !== 1 ? 's' : ''}`
+              : `${aliados.length} aliado${aliados.length !== 1 ? 's' : ''} registrados`}
+          </p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
           <button
@@ -337,64 +343,107 @@ export default function AliadosAdminList() {
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px', flexWrap: 'wrap' }}>
-          <input
-            type="text"
-            placeholder="Buscar por nombre, correo, código o ciudad..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            style={{
-              flex: '1 1 280px', maxWidth: '400px', background: '#111218',
-              border: '1px solid #2e3040', borderRadius: '8px',
-              padding: '10px 14px', fontSize: '14px', color: '#f3f4f6',
-              outline: 'none', boxSizing: 'border-box' as const,
-            }}
-          />
-          <button
-            onClick={() => { setSinGremio(v => !v); setConGremio(false) }}
-            style={{
-              padding: '9px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 600,
-              cursor: 'pointer', whiteSpace: 'nowrap',
-              background: sinGremio ? 'rgba(251,191,36,0.15)' : '#1a1c25',
-              border: sinGremio ? '1px solid rgba(251,191,36,0.5)' : '1px solid #2e3040',
-              color: sinGremio ? '#fbbf24' : '#9ca3af',
-            }}
-          >
-            {sinGremio ? 'Sin clasificación ✕' : 'Sin clasificación'}
-          </button>
-          <button
-            onClick={() => { setConGremio(v => !v); setSinGremio(false) }}
-            style={{
-              padding: '9px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 600,
-              cursor: 'pointer', whiteSpace: 'nowrap',
-              background: conGremio ? 'rgba(16,185,129,0.15)' : '#1a1c25',
-              border: conGremio ? '1px solid rgba(16,185,129,0.5)' : '1px solid #2e3040',
-              color: conGremio ? '#6ee7b7' : '#9ca3af',
-            }}
-          >
-            {conGremio ? 'Con clasificación ✕' : 'Con clasificación'}
-          </button>
-          {(['todos', 'activo', 'inactivo'] as const).map(op => (
-            <button
-              key={op}
-              onClick={() => setEstadoFiltro(op)}
-              style={{
-                padding: '9px 16px', borderRadius: '8px', fontSize: '13px', fontWeight: 600,
-                cursor: 'pointer', whiteSpace: 'nowrap',
-                background: estadoFiltro === op
-                  ? op === 'activo' ? 'rgba(16,185,129,0.15)' : op === 'inactivo' ? 'rgba(239,68,68,0.15)' : 'rgba(99,102,241,0.15)'
-                  : '#1a1c25',
-                border: estadoFiltro === op
-                  ? op === 'activo' ? '1px solid rgba(16,185,129,0.5)' : op === 'inactivo' ? '1px solid rgba(239,68,68,0.5)' : '1px solid rgba(99,102,241,0.5)'
-                  : '1px solid #2e3040',
-                color: estadoFiltro === op
-                  ? op === 'activo' ? '#6ee7b7' : op === 'inactivo' ? '#fca5a5' : '#a5b4fc'
-                  : '#9ca3af',
-              }}
-            >
-              {op === 'todos' ? 'Todos' : op === 'activo' ? 'Activos' : 'Inactivos'}
-            </button>
-          ))}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
+          {/* Fila superior: Búsqueda */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ position: 'relative', flex: 1 }}>
+              <input
+                type="text"
+                placeholder="Buscar por nombre, correo, código o ciudad..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                style={{
+                  width: '100%', background: '#111218',
+                  border: '1px solid #2e3040', borderRadius: '8px',
+                  padding: '10px 14px 10px 38px', fontSize: '14px', color: '#f3f4f6',
+                  outline: 'none', boxSizing: 'border-box' as const,
+                  transition: 'border-color 0.2s',
+                }}
+              />
+              <svg style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#6b7280' }} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </div>
+          </div>
+
+          {/* Fila inferior: Filtros */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+            {/* Grupo Estado */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', background: '#111218', padding: '4px', borderRadius: '10px', border: '1px solid #1e2030' }}>
+              {(['todos', 'activo', 'inactivo'] as const).map(op => (
+                <button
+                  key={op}
+                  onClick={() => setEstadoFiltro(op)}
+                  style={{
+                    padding: '8px 14px', borderRadius: '6px', fontSize: '13px', fontWeight: 600,
+                    cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all 0.2s',
+                    background: estadoFiltro === op ? '#1a1c25' : 'transparent',
+                    border: 'none',
+                    color: estadoFiltro === op
+                      ? op === 'activo' ? '#6ee7b7' : op === 'inactivo' ? '#fca5a5' : '#a5b4fc'
+                      : '#6b7280',
+                    boxShadow: estadoFiltro === op ? '0 1px 3px rgba(0,0,0,0.2)' : 'none',
+                  }}
+                >
+                  {op === 'todos' ? 'Todos los Estados' : op === 'activo' ? 'Activos' : 'Inactivos'}
+                </button>
+              ))}
+            </div>
+
+            {/* Divisor */}
+            <div style={{ width: '1px', height: '24px', background: '#1e2030' }}></div>
+
+            {/* Grupo Clasificación */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <select
+                value={gremioFiltro}
+                onChange={e => {
+                  setGremioFiltro(e.target.value)
+                  if (e.target.value) { setSinGremio(false); setConGremio(false) }
+                }}
+                style={{
+                  background: gremioFiltro ? 'rgba(99,102,241,0.1)' : '#111218',
+                  border: gremioFiltro ? '1px solid rgba(99,102,241,0.5)' : '1px solid #2e3040',
+                  borderRadius: '8px', padding: '9px 32px 9px 12px', fontSize: '13px',
+                  color: gremioFiltro ? '#a5b4fc' : '#9ca3af',
+                  outline: 'none', cursor: 'pointer', appearance: 'none',
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E")`,
+                  backgroundRepeat: 'no-repeat', backgroundPosition: 'right 12px center',
+                }}
+              >
+                <option value="">Todas las clasificaciones</option>
+                {gremios.map(g => (
+                  <option key={g.id} value={String(g.id)}>{g.nombre_gremio}</option>
+                ))}
+              </select>
+
+              <button
+                onClick={() => { setConGremio(v => !v); setSinGremio(false); setGremioFiltro('') }}
+                style={{
+                  padding: '9px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 600,
+                  cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all 0.2s',
+                  background: conGremio ? 'rgba(16,185,129,0.1)' : '#1a1c25',
+                  border: conGremio ? '1px solid rgba(16,185,129,0.5)' : '1px solid #2e3040',
+                  color: conGremio ? '#6ee7b7' : '#9ca3af',
+                }}
+              >
+                {conGremio ? 'Con clasificación ✕' : 'Solo con clasificación'}
+              </button>
+              
+              <button
+                onClick={() => { setSinGremio(v => !v); setConGremio(false); setGremioFiltro('') }}
+                style={{
+                  padding: '9px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 600,
+                  cursor: 'pointer', whiteSpace: 'nowrap', transition: 'all 0.2s',
+                  background: sinGremio ? 'rgba(251,191,36,0.1)' : '#1a1c25',
+                  border: sinGremio ? '1px solid rgba(251,191,36,0.5)' : '1px solid #2e3040',
+                  color: sinGremio ? '#fbbf24' : '#9ca3af',
+                }}
+              >
+                {sinGremio ? 'Sin clasificación ✕' : 'Solo sin clasificación'}
+              </button>
+            </div>
+          </div>
         </div>
 
         {loading ? (
