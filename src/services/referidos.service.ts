@@ -234,7 +234,7 @@ export async function listarReferidosAdmin(
     .range(from, to)
 
   if (search.trim()) {
-    query = query.or(`nombre.ilike.%${search}%,apellido.ilike.%${search}%,codigo_aliado.ilike.%${search}%`)
+    query = query.or(`nombre.ilike.%${search}%,apellido.ilike.%${search}%,codigo_aliado.ilike.%${search}%,telefono.ilike.%${search}%`)
   }
   if (filtroInteres) query = query.eq('interes', filtroInteres)
   if (filtroPrioridad) query = query.eq('prioridad', filtroPrioridad)

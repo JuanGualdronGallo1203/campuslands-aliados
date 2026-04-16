@@ -207,13 +207,6 @@ export default function ReferidosAdminList() {
           <p>Todos los referidos registrados en el sistema</p>
         </div>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <input
-            type="text"
-            placeholder="Buscar por nombre, apellido o código..."
-            value={search}
-            onChange={e => handleSearch(e.target.value)}
-            style={{ ...selectStyle, width: '260px' }}
-          />
           <button
             onClick={() => setShowImportar(true)}
             style={{ background: 'none', border: '1px solid #2e3040', borderRadius: '8px', padding: '9px 18px', color: '#9ca3af', fontSize: '14px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
@@ -230,7 +223,31 @@ export default function ReferidosAdminList() {
       </div>
 
       <div className="admin-content">
-        <div style={{ display: 'flex', gap: '10px', marginBottom: '16px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
+          {/* Fila superior: Búsqueda */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ position: 'relative', flex: 1 }}>
+              <input
+                type="text"
+                placeholder="Buscar por nombre, apellido, código o teléfono..."
+                value={search}
+                onChange={e => handleSearch(e.target.value)}
+                style={{
+                  width: '100%', background: '#111218',
+                  border: '1px solid #2e3040', borderRadius: '8px',
+                  padding: '10px 14px 10px 38px', fontSize: '14px', color: '#f3f4f6',
+                  outline: 'none', boxSizing: 'border-box' as const,
+                  transition: 'border-color 0.2s',
+                }}
+              />
+              <svg style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#6b7280' }} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </div>
+          </div>
+
+          {/* Fila inferior: Filtros */}
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <select value={filtroInteres} onChange={e => handleFiltro(setFiltroInteres, e.target.value)} style={selectStyle}>
             <option value="">Todos los intereses</option>
             {INTERESES.map(i => <option key={i} value={i}>{i}</option>)}
@@ -244,6 +261,7 @@ export default function ReferidosAdminList() {
             <option value="true">Contactado: Sí</option>
             <option value="false">Contactado: No</option>
           </select>
+          </div>
         </div>
 
         {error && (
