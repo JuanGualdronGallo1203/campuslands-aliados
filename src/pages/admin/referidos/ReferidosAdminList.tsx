@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  listarReferidosAdmin, crearReferido, actualizarReferido, eliminarReferido,
+  listarReferidosAdmin, crearReferido, actualizarReferido, eliminarReferido, toggleContactado,
   type Referido, type ReferidoFormData,
 } from '../../../services/referidos.service'
 import { listarAliadosAdmin, type AliadoAdmin } from '../../../services/aliado.service'
 import { listarComerciales } from '../../../services/comerciales.service'
 import type { Comercial } from '../../../types'
 import ImportarReferidosModal from './ImportarReferidosModal'
+import { supabase } from '../../../lib/supabase'
 
 const INTERESES = ['Interesado', 'No interesado', 'Indeciso']
 const PRIORIDADES = ['Baja', 'Media', 'Alta', 'VIP']
@@ -114,6 +115,16 @@ export default function ReferidosAdminList() {
   useEffect(() => { cargarReferidos() }, [page, search, filtroInteres, filtroPrioridad, filtroContactado])
 
   useEffect(() => {
+    const channel = supabase
+      .channel('referidos-admin-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'referido' }, () => {
+        cargarReferidos()
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [page, search, filtroInteres, filtroPrioridad, filtroContactado])
+
+  useEffect(() => {
     if (!showModal) return
     function onKey(e: KeyboardEvent) { if (e.key === 'Escape') cerrarModal() }
     function onClick(e: MouseEvent) {
@@ -194,6 +205,13 @@ export default function ReferidosAdminList() {
     setConfirmEliminarId(null)
     if (error) { setError(error); return }
     cargarReferidos()
+  }
+
+  async function handleToggleContactado(r: Referido) {
+    const nuevoValor = !r.contactado
+    const { error } = await toggleContactado(r.id, nuevoValor)
+    if (error) { setError(error); return }
+    setReferidos(prev => prev.map(x => x.id === r.id ? { ...x, contactado: nuevoValor } : x))
   }
 
   function handleSearch(value: string) { setSearch(value); setPage(0) }
@@ -313,7 +331,19 @@ export default function ReferidosAdminList() {
                       <td style={{ padding: '14px 16px', color: '#9ca3af', fontSize: '14px', whiteSpace: 'nowrap' }}>{r.telefono ?? '—'}</td>
                       <td style={{ padding: '14px 16px', color: '#9ca3af', fontSize: '14px', textAlign: 'center' }}>{r.edad ?? '—'}</td>
                       <td style={{ padding: '14px 16px' }}><Badge text={r.prioridad} map={PRIORIDAD_COLOR} /></td>
-                      <td style={{ padding: '14px 16px' }}><ContactadoBadge value={r.contactado} /></td>
+                      <td style={{ padding: '14px 16px' }}>
+                        <button
+                          onClick={() => handleToggleContactado(r)}
+                          style={{
+                            padding: '4px 12px', borderRadius: '20px', border: 'none',
+                            fontSize: '12px', fontWeight: 600, cursor: 'pointer',
+                            background: r.contactado ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',
+                            color: r.contactado ? '#6ee7b7' : '#fca5a5',
+                          }}
+                        >
+                          {r.contactado ? 'Sí' : 'No'}
+                        </button>
+                      </td>
                       <td style={{ padding: '14px 16px' }}>
                         <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                           <button

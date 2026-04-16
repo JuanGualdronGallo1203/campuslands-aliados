@@ -154,6 +154,17 @@ export async function crearReferido(
   return { data: null, error: null }
 }
 
+export async function toggleContactado(
+  id: number,
+  contactado: boolean
+): Promise<ApiResponse<null>> {
+  const { error } = await supabase
+    .from('referido')
+    .update({ contactado })
+    .eq('id', id)
+  return { data: null, error: error?.message ?? null }
+}
+
 export async function toggleSeguimiento(
   id: number,
   seguimiento: boolean
