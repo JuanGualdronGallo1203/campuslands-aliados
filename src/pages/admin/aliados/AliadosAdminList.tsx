@@ -273,7 +273,8 @@ export default function AliadosAdminList() {
       a.apellido?.toLowerCase().includes(q) ||
       a.correo?.toLowerCase().includes(q) ||
       a.codigo_aliado?.toLowerCase().includes(q) ||
-      a.ciudad?.toLowerCase().includes(q)
+      a.ciudad?.toLowerCase().includes(q) ||
+      a.telefono?.toLowerCase().includes(q)
     const matchSinGremio = !sinGremio || !a.gremio_id
     const matchConGremio = !conGremio || !!a.gremio_id
     const matchGremio = !gremioFiltro || String(a.gremio_id) === gremioFiltro
@@ -349,7 +350,7 @@ export default function AliadosAdminList() {
             <div style={{ position: 'relative', flex: 1 }}>
               <input
                 type="text"
-                placeholder="Buscar por nombre, correo, código o ciudad..."
+                placeholder="Buscar por nombre, correo, código, ciudad o teléfono..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 style={{
