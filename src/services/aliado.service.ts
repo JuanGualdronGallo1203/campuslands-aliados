@@ -10,6 +10,7 @@ export interface AliadoPerfil {
   correo?: string
   codigo_aliado?: string
   gremio_id?: number
+  estado_aliado?: boolean
 }
 
 export interface AliadoDatos {
@@ -135,7 +136,7 @@ export async function toggleEstadoAliado(id: number, estado: boolean): Promise<A
 export async function getAliadoPerfil(authUserId: string): Promise<ApiResponse<AliadoPerfil>> {
   const { data, error } = await supabase
     .from('aliado')
-    .select('id, nombre, apellido, correo, codigo_aliado, gremio_id')
+    .select('id, nombre, apellido, correo, codigo_aliado, gremio_id, estado_aliado')
     .eq('auth_user_id', authUserId)
     .single()
   return { data: data ?? null, error: error?.message ?? null }

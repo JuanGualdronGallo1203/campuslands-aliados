@@ -12,13 +12,17 @@ import {
   type NuevoAliadoData,
 } from '../../../services/aliado.service'
 import ImportarAliadosModal from './ImportarAliadosModal'
+import DatePicker from 'react-datepicker'
+import 'react-datepicker/dist/react-datepicker.css'
+
 
 const GENEROS = ['Masculino', 'Femenino']
 
-const inputStyle = {
+const inputStyle: React.CSSProperties = {
   width: '100%', background: '#0d0e14', border: '1px solid #2e3040',
   borderRadius: '8px', padding: '9px 12px', fontSize: '14px',
-  color: '#f3f4f6', outline: 'none', boxSizing: 'border-box' as const,
+  color: '#f3f4f6', outline: 'none', boxSizing: 'border-box',
+  colorScheme: 'dark',
 }
 
 const inputErrorStyle = {
@@ -548,7 +552,17 @@ export default function AliadosAdminList() {
                 </div>
                 <div>
                   <label style={labelStyle}>Fecha nacimiento</label>
-                  <input type="date" name="fecha_nacimiento" value={nuevoForm.fecha_nacimiento ?? ''} onChange={handleNuevoChange} style={inputStyle} />
+                  <DatePicker
+                    selected={nuevoForm.fecha_nacimiento ? new Date(nuevoForm.fecha_nacimiento + 'T00:00:00') : null}
+                    onChange={(date: Date | null) => handleNuevoChange({ target: { name: 'fecha_nacimiento', value: date ? date.toISOString().split('T')[0] : '' } } as any)}
+                    dateFormat="yyyy-MM-dd"
+                    customInput={<input style={inputStyle} />}
+                    placeholderText="MM/DD/YYYY"
+                    showMonthDropdown
+                    showYearDropdown
+                    dropdownMode="select"
+                    maxDate={new Date(new Date().setFullYear(new Date().getFullYear() - 15))}
+                  />
                 </div>
                 <div>
                   <label style={labelStyle}>Teléfono *</label>
@@ -756,7 +770,17 @@ export default function AliadosAdminList() {
                   </div>
                   <div>
                     <label style={labelStyle}>Fecha nacimiento</label>
-                    <input type="date" name="fecha_nacimiento" value={form.fecha_nacimiento} onChange={handleChange} style={inputStyle} />
+                    <DatePicker
+                      selected={form.fecha_nacimiento ? new Date(form.fecha_nacimiento + 'T00:00:00') : null}
+                      onChange={(date: Date | null) => handleChange({ target: { name: 'fecha_nacimiento', value: date ? date.toISOString().split('T')[0] : '' } } as any)}
+                      dateFormat="yyyy-MM-dd"
+                      customInput={<input style={inputStyle} />}
+                      placeholderText="MM/DD/YYYY"
+                      showMonthDropdown
+                      showYearDropdown
+                      dropdownMode="select"
+                      maxDate={new Date(new Date().setFullYear(new Date().getFullYear() - 15))}
+                    />
                   </div>
                   <div>
                     <label style={labelStyle}>Teléfono</label>

@@ -30,6 +30,7 @@ export default function ReferidosList() {
   const [showModal, setShowModal] = useState(false)
   const [form, setForm] = useState<ReferidoFormData>(initialForm)
   const [saving, setSaving] = useState(false)
+  const [comentarioAbierto, setComentarioAbierto] = useState<string | null>(null)
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
 
@@ -161,13 +162,24 @@ export default function ReferidosList() {
                       <td data-label="Trazabilidad" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.trazabilidad ?? '—'}</td>
                       <td data-label="Jornada" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.jornada_interes ?? '—'}</td>
                       <td data-label="Comercial" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af', whiteSpace: 'nowrap' }}>{r.nombre_comercial ?? '—'}</td>
-                      <td data-label="Comentarios" style={{ padding: '13px 14px', minWidth: '180px' }}>
-                        <span
-                          style={{ color: r.comentarios ? '#9ca3af' : '#4b5163', fontSize: '13px', display: 'block', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                          title={r.comentarios ?? ''}
-                        >
-                          {r.comentarios || '—'}
-                        </span>
+                      <td data-label="Comentarios" style={{ padding: '13px 14px', minWidth: '180px', maxWidth: '200px' }}>
+                        {r.comentarios ? (
+                          <button
+                            type="button"
+                            onClick={() => setComentarioAbierto(r.comentarios!)}
+                            style={{
+                              background: 'none', border: 'none', padding: 0, cursor: 'pointer',
+                              color: '#9ca3af', fontSize: '13px', textAlign: 'left', width: '100%',
+                              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                              display: 'block',
+                            }}
+                            title="Ver comentario completo"
+                          >
+                            {r.comentarios}
+                          </button>
+                        ) : (
+                          <span style={{ color: '#4b5163', fontSize: '13px' }}>—</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -200,6 +212,32 @@ export default function ReferidosList() {
           </>
         )}
       </div>
+
+      {/* ── Modal comentario completo ── */}
+      {comentarioAbierto !== null && (
+        <div
+          onClick={() => setComentarioAbierto(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: '20px' }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{ background: '#1a1c25', border: '1px solid #2e3040', borderRadius: '14px', padding: '28px', width: '100%', maxWidth: '460px' }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <h3 style={{ color: '#f3f4f6', fontSize: '15px', fontWeight: 600, margin: 0 }}>Comentario</h3>
+              <button
+                onClick={() => setComentarioAbierto(null)}
+                style={{ background: 'none', border: 'none', color: '#6b7280', cursor: 'pointer', fontSize: '20px', lineHeight: 1 }}
+              >
+                ✕
+              </button>
+            </div>
+            <p style={{ color: '#d1d5db', fontSize: '14px', lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+              {comentarioAbierto}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* ── Modal agregar referido ── */}
       {showModal && (

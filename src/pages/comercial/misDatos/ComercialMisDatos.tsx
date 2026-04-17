@@ -7,7 +7,7 @@ import {
   type ComercialDatos,
 } from '../../../services/comercial.service'
 
-const inputStyle = {
+const inputStyle: React.CSSProperties = {
   width: '100%',
   background: '#111218',
   border: '1px solid #2e3040',
@@ -16,7 +16,8 @@ const inputStyle = {
   fontSize: '14px',
   color: '#f3f4f6',
   outline: 'none',
-  boxSizing: 'border-box' as const,
+  boxSizing: 'border-box',
+  colorScheme: 'dark',
 }
 
 const labelStyle: React.CSSProperties = {
