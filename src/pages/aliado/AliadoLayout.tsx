@@ -136,7 +136,7 @@ export default function AliadoLayout() {
 
       {/* ── Campanita desktop (fija, top-right) ── */}
       {aliadoId && (
-        <div className="campana-desktop" style={{ position: 'fixed', top: '18px', right: '20px', zIndex: 45 }}>
+        <div className="campana-desktop" style={{ position: 'fixed', top: '32px', right: '20px', zIndex: 45 }}>
           <CampanillaNotificaciones tipo="aliado" entityId={aliadoId} />
         </div>
       )}
