@@ -12,6 +12,7 @@ import {
   calcTopAliados,
   calcJornada,
   calcComisionesPorMes,
+  calcComisionesAnioActual,
   type TrazabilidadItem,
   type TendenciaItem,
   type TopAliadoItem,
@@ -84,11 +85,16 @@ export default function Informes() {
         setTendencia(calcTendencia(referidos, aliados))
         setTopAliados(calcTopAliados(referidos, aliados))
         setJornada(calcJornada(referidos))
-        setComisionesMes(calcComisionesPorMes(comisiones))
+        setComisionesMes(calcComisionesAnioActual(comisiones))
+        const ahora = new Date()
+        const mesActual = ahora.getMonth() + 1
+        const anioActual = ahora.getFullYear()
         setTotales({
           referidos: referidos.length,
           aliados: aliados.length,
-          comisionTotal: comisiones.reduce((s, c) => s + (c.ganancia_mes ?? 0), 0),
+          comisionTotal: comisiones
+            .filter(c => c.mes === mesActual && c.anio === anioActual)
+            .reduce((s, c) => s + (c.ganancia_mes ?? 0), 0),
         })
       } catch (e) {
         setError('Error cargando los datos de informes.')
@@ -137,7 +143,7 @@ export default function Informes() {
           {[
             { label: 'Total referidos', value: totales.referidos, color: '#6366f1' },
             { label: 'Total aliados', value: totales.aliados, color: '#7c3aed' },
-            { label: 'Comisión total', value: `$${totales.comisionTotal.toLocaleString()}`, color: '#10b981' },
+            { label: 'Comisión mensual', value: `$${totales.comisionTotal.toLocaleString()}`, color: '#10b981' },
           ].map(k => (
             <div key={k.label} style={{ ...CARD, borderTop: `3px solid ${k.color}` }}>
               <p style={{ margin: '0 0 4px', fontSize: '12px', color: '#6b7280' }}>{k.label}</p>
@@ -234,8 +240,8 @@ export default function Informes() {
 
           {/* Comisiones por mes */}
           <div style={CARD}>
-            <p style={CARD_TITLE}>Total pagado en comisiones por mes</p>
-            {comisionesMes.every(c => c.total === 0)
+            <p style={CARD_TITLE}>Total pagado en comisiones por mes ({new Date().getFullYear()})</p>
+            {comisionesMes.reduce((s, c) => s + c.total, 0) === 0
               ? <EmptyChart mensaje="No hay comisiones registradas aún" />
               : (
                 <ResponsiveContainer width="100%" height={220}>

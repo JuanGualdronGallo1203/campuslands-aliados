@@ -152,3 +152,14 @@ export function calcComisionesPorMes(comisiones: ComisionRaw[]): ComisionMesItem
     return { label, total }
   })
 }
+
+export function calcComisionesAnioActual(comisiones: ComisionRaw[]): ComisionMesItem[] {
+  const anio = new Date().getFullYear()
+  return MESES_LABEL.map((label, i) => {
+    const mes = i + 1
+    const total = comisiones
+      .filter(c => c.anio === anio && c.mes === mes)
+      .reduce((sum, c) => sum + (c.ganancia_mes ?? 0), 0)
+    return { label, total }
+  })
+}
