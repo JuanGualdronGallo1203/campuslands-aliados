@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../../context/AuthContext'
 import { getAdminDatos, updateAdminDatos } from '../../../services/admin.service'
 import { supabase } from '../../../lib/supabase'
@@ -13,6 +13,7 @@ const inputStyle: React.CSSProperties = {
   color: '#f3f4f6',
   outline: 'none',
   boxSizing: 'border-box',
+  colorScheme: 'dark',
 }
 
 const readonlyStyle: React.CSSProperties = {
@@ -58,15 +59,12 @@ export default function AdminMisDatos() {
   const [adminId, setAdminId] = useState<number | null>(null)
   const [form, setForm] = useState({ nombre: '', apellido: '', telefono: '' })
   const [correo, setCorreo] = useState('')
+  const correoOriginalRef = useRef('')
+  const [editandoCorreo, setEditandoCorreo] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  const [nuevoCorreo, setNuevoCorreo] = useState('')
-  const [savingCorreo, setSavingCorreo] = useState(false)
-  const [successCorreo, setSuccessCorreo] = useState(false)
-  const [errorCorreo, setErrorCorreo] = useState<string | null>(null)
 
   const [nuevaPassword, setNuevaPassword] = useState('')
   const [confirmarPassword, setConfirmarPassword] = useState('')
@@ -79,7 +77,9 @@ export default function AdminMisDatos() {
     getAdminDatos(user.id).then(({ data }) => {
       if (!data) return
       setAdminId(data.id)
-      setCorreo(data.correo ?? '')
+      const c = data.correo ?? ''
+      setCorreo(c)
+      correoOriginalRef.current = c
       setForm({
         nombre: data.nombre ?? '',
         apellido: data.apellido ?? '',
@@ -95,30 +95,42 @@ export default function AdminMisDatos() {
     setSaving(true)
     setError(null)
     setSuccess(false)
-    const { error: err } = await updateAdminDatos(adminId, form)
-    setSaving(false)
-    if (err) { setError(err); return }
-    setSuccess(true)
-    setTimeout(() => setSuccess(false), 3000)
-  }
 
-  async function handleCambiarCorreo(e: React.FormEvent) {
-    e.preventDefault()
-    setErrorCorreo(null)
-    setSuccessCorreo(false)
-    const emailTrimmed = nuevoCorreo.trim()
-    if (!emailTrimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
-      setErrorCorreo('Ingresa un correo electrónico válido.')
+    const { error: err } = await updateAdminDatos(adminId, form)
+    if (err) {
+      setSaving(false)
+      setError(err)
       return
     }
-    setSavingCorreo(true)
-    const { error: err } = await supabase.auth.updateUser({ email: emailTrimmed })
-    setSavingCorreo(false)
-    if (err) { setErrorCorreo(err.message); return }
-    setCorreo(emailTrimmed)
-    setNuevoCorreo('')
-    setSuccessCorreo(true)
-    setTimeout(() => setSuccessCorreo(false), 4000)
+
+    // Si el correo cambió, invocar la edge function con service role
+    const correoTrimmed = correo.trim()
+    if (correoTrimmed !== correoOriginalRef.current) {
+      if (!correoTrimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoTrimmed)) {
+        setSaving(false)
+        setError('El correo electrónico no es válido.')
+        return
+      }
+      const { data: { session } } = await supabase.auth.getSession()
+      const headers: Record<string, string> = session?.access_token
+        ? { Authorization: `Bearer ${session.access_token}` }
+        : {}
+      const { data: resData, error: errCorreo } = await supabase.functions.invoke('admin-cambiar-correo', {
+        body: { correo: correoTrimmed },
+        headers,
+      })
+      if (errCorreo || resData?.error) {
+        setSaving(false)
+        setError(errCorreo?.message ?? resData?.error ?? 'Error al actualizar el correo.')
+        return
+      }
+      correoOriginalRef.current = correoTrimmed
+      setEditandoCorreo(false)
+    }
+
+    setSaving(false)
+    setSuccess(true)
+    setTimeout(() => setSuccess(false), 3000)
   }
 
   async function handleCambiarPassword(e: React.FormEvent) {
@@ -166,9 +178,40 @@ export default function AdminMisDatos() {
           {/* ── Datos personales ── */}
           <div style={{ flex: '3 1 500px' }}>
             <form onSubmit={handleSubmit} style={cardStyle}>
+
+              {/* Correo con lápiz */}
               <div>
-                <label style={labelStyle}>Correo electrónico</label>
-                <input value={correo} readOnly style={readonlyStyle} />
+                <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  Correo electrónico
+                  <button
+                    type="button"
+                    onClick={() => setEditandoCorreo(prev => !prev)}
+                    title={editandoCorreo ? 'Cancelar edición' : 'Editar correo'}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: '2px',
+                      cursor: 'pointer',
+                      color: editandoCorreo ? '#6366f1' : '#6b7280',
+                      display: 'flex',
+                      alignItems: 'center',
+                      lineHeight: 1,
+                    }}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+                      <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                  </button>
+                </label>
+                <input
+                  type="email"
+                  value={correo}
+                  onChange={e => setCorreo(e.target.value)}
+                  readOnly={!editandoCorreo}
+                  style={editandoCorreo ? inputStyle : readonlyStyle}
+                  placeholder={correoOriginalRef.current || 'ejemplo@correo.com'}
+                />
               </div>
 
               <hr style={{ border: 'none', borderTop: '1px solid #1e2030', margin: 0 }} />
@@ -216,39 +259,8 @@ export default function AdminMisDatos() {
             </form>
           </div>
 
-          {/* ── Correo y contraseña ── */}
+          {/* ── Contraseña ── */}
           <div style={{ flex: '2 1 350px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-
-            {/* Cambiar correo */}
-            <form onSubmit={handleCambiarCorreo} style={cardStyle}>
-              <div>
-                <h2 style={{ color: '#f3f4f6', fontSize: '16px', fontWeight: 600, margin: 0 }}>Cambiar correo electrónico</h2>
-                <p style={{ color: '#6b7280', fontSize: '13px', margin: '4px 0 0' }}>Correo actual: {correo}</p>
-              </div>
-
-              <hr style={{ border: 'none', borderTop: '1px solid #1e2030', margin: 0 }} />
-
-              <div>
-                <label style={labelStyle}>Nuevo correo</label>
-                <input
-                  type="email"
-                  value={nuevoCorreo}
-                  onChange={e => setNuevoCorreo(e.target.value)}
-                  style={inputStyle}
-                  placeholder="ejemplo@correo.com"
-                  required
-                />
-              </div>
-
-              {errorCorreo && <p style={{ color: '#f87171', fontSize: '13px', margin: 0 }}>{errorCorreo}</p>}
-              {successCorreo && <p style={{ color: '#34d399', fontSize: '13px', margin: 0 }}>Correo actualizado. Revisa tu bandeja de entrada para confirmarlo.</p>}
-
-              <button type="submit" disabled={savingCorreo} style={btnStyle(savingCorreo)}>
-                {savingCorreo ? 'Guardando...' : 'Cambiar correo'}
-              </button>
-            </form>
-
-            {/* Cambiar contraseña */}
             <form onSubmit={handleCambiarPassword} style={cardStyle}>
               <div>
                 <h2 style={{ color: '#f3f4f6', fontSize: '16px', fontWeight: 600, margin: 0 }}>Cambiar contraseña</h2>
@@ -289,8 +301,8 @@ export default function AdminMisDatos() {
                 {savingPassword ? 'Guardando...' : 'Cambiar contraseña'}
               </button>
             </form>
-
           </div>
+
         </div>
       </div>
     </>

@@ -69,12 +69,17 @@ export default function AliadoLayout() {
   const navigate = useNavigate()
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [sinGremio, setSinGremio] = useState(false)
+  const [cuentaInactiva, setCuentaInactiva] = useState(false)
   const [aliadoId, setAliadoId] = useState<number | null>(null)
 
   useEffect(() => {
     if (!user?.id) return
     getAliadoPerfil(user.id).then(({ data }) => {
       if (data) {
+        if (data.estado_aliado === false) {
+          setCuentaInactiva(true)
+          return
+        }
         if (!data.gremio_id) setSinGremio(true)
         setAliadoId(data.id)
       }
@@ -158,6 +163,31 @@ export default function AliadoLayout() {
         </div>
         <Outlet />
       </main>
+
+      {/* ── Modal bloqueo cuenta inactiva ── */}
+      {cuentaInactiva && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '24px' }}>
+          <div style={{ background: '#111218', border: '1px solid #2e3040', borderRadius: '16px', padding: '40px 32px', maxWidth: '420px', width: '100%', textAlign: 'center' }}>
+            <div style={{ width: '56px', height: '56px', background: 'rgba(239,68,68,0.15)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+            </div>
+            <h2 style={{ color: '#f3f4f6', fontSize: '20px', fontWeight: 700, margin: '0 0 12px' }}>Cuenta inactiva</h2>
+            <p style={{ color: '#9ca3af', fontSize: '15px', lineHeight: 1.6, margin: '0 0 24px' }}>
+              Tu cuenta aún no ha sido activada por el administrador. Por favor espera a que tu cuenta sea aprobada para acceder a la plataforma.
+            </p>
+            <button
+              onClick={handleLogout}
+              style={{ padding: '11px 24px', background: 'transparent', border: '1px solid #2e3040', borderRadius: '8px', color: '#9ca3af', fontSize: '14px', cursor: 'pointer' }}
+            >
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ── Modal bloqueo sin gremio ── */}
       {sinGremio && (
