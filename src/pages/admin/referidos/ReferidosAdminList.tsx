@@ -36,13 +36,6 @@ function Badge({ text, map }: { text?: string; map: Record<string, { bg: string;
   )
 }
 
-function ContactadoBadge({ value }: { value: boolean }) {
-  return value ? (
-    <span style={{ padding: '3px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, background: 'rgba(16,185,129,0.15)', color: '#6ee7b7' }}>Sí</span>
-  ) : (
-    <span style={{ padding: '3px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, background: 'rgba(239,68,68,0.15)', color: '#f87171' }}>No</span>
-  )
-}
 
 const selectStyle: React.CSSProperties = {
   background: '#1a1c25', border: '1px solid #2e3040', borderRadius: '8px',
