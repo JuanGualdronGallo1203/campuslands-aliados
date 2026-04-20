@@ -133,7 +133,7 @@ export default function CampanillaNotificaciones({ tipo, entityId }: Props) {
           border: '1px solid #2e3040',
           borderRadius: '12px',
           boxShadow: '0 16px 40px rgba(0,0,0,0.5)',
-          zIndex: 200,
+          zIndex: 9999,
           overflow: 'hidden',
         }}>
           {/* Header */}
