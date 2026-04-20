@@ -96,15 +96,24 @@ export default function ComercialList() {
     handleCloseCrear()
   }
 
-  // Cerrar modal al click fuera
+  // Cerrar modal al click fuera y bloquear scroll
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
         handleCloseCrear()
       }
     }
-    if (showCrear) document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    if (showCrear) {
+      document.addEventListener('mousedown', handleClickOutside)
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.body.style.overflow = ''
+    }
   }, [showCrear])
 
   return (

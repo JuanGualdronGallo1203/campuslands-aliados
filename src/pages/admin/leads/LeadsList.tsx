@@ -104,19 +104,32 @@ export default function LeadsList() {
           <h1>Leads</h1>
           <p>Todos los leads de todos los comerciales</p>
         </div>
-        <input
-          type="text"
-          placeholder="Buscar por nombre o comercial..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          style={{
-            background: '#1a1c25', border: '1px solid #2e3040', borderRadius: '8px',
-            padding: '9px 14px', fontSize: '14px', color: '#f3f4f6', outline: 'none', width: '260px',
-          }}
-        />
       </div>
 
       <div className="admin-content">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div style={{ position: 'relative', flex: 1 }}>
+              <input
+                type="text"
+                placeholder="Buscar por nombre o comercial..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                style={{
+                  width: '100%', background: '#111218',
+                  border: '1px solid #2e3040', borderRadius: '8px',
+                  padding: '10px 14px 10px 38px', fontSize: '14px', color: '#f3f4f6',
+                  outline: 'none', boxSizing: 'border-box',
+                  transition: 'border-color 0.2s',
+                }}
+              />
+              <svg style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: '#6b7280' }} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
         {error && (
           <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', borderRadius: '8px', padding: '12px 16px', marginBottom: '16px', fontSize: '14px' }}>
             {error}

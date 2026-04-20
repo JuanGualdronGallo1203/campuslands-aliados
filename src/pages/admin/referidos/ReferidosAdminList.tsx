@@ -128,6 +128,18 @@ export default function ReferidosAdminList() {
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onClick) }
   }, [showModal])
 
+  // Bloquear scroll si hay alguna ventana emergente abierta
+  useEffect(() => {
+    if (showModal || showImportar) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [showModal, showImportar])
+
   function cargarDatosModal() {
     if (aliados.length === 0) listarAliadosAdmin().then(({ data }) => setAliados(data ?? []))
     if (comerciales.length === 0) listarComerciales().then(({ data }) => setComerciales((data ?? []).filter(c => c.activo)))

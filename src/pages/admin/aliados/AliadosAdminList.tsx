@@ -270,6 +270,18 @@ export default function AliadosAdminList() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [selected, editando])
 
+  // Bloquear scroll si hay alguna ventana emergente abierta
+  useEffect(() => {
+    if (showCrear || selected || showImportar) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [showCrear, selected, showImportar])
+
   const filtrados = aliados.filter(a => {
     const q = search.toLowerCase()
     const matchSearch =
