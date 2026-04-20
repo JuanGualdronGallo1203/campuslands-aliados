@@ -11,7 +11,6 @@ import {
   calcTendencia,
   calcTopAliados,
   calcJornada,
-  calcComisionesPorMes,
   calcComisionesAnioActual,
   type TrazabilidadItem,
   type TendenciaItem,
