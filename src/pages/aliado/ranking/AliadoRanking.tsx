@@ -80,7 +80,7 @@ function Podio({ top3 }: { top3: RankingRow[] }) {
                }}>
                   {r.puesto}
                </div>
-               <p style={{ margin: 0, color: '#ffffff', fontSize: '14px', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: '0.2px' }}>{r.nombre}</p>
+               <p style={{ margin: 0, color: '#ffffff', fontSize: '14px', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: '0.2px' }}>{r.nombre}. {r.apellido ? `${r.apellido[0]}.` : ''}</p>
              </div>
 
              <div className={isFirst ? "podio-pillar-1" : "podio-pillar-rest"} style={{ 
@@ -151,7 +151,7 @@ function RankRow({ row, esYo, displayPuesto }: { row: RankingRow; esYo: boolean;
           whiteSpace: 'nowrap',
           letterSpacing: '0.2px'
         }}>
-          {row.nombre} {row.apellido ?? ''}
+          {row.nombre}. {row.apellido ? `${row.apellido[0]}.` : ''}
           {esYo && <span style={{ marginLeft: '12px', fontSize: '10px', color: '#fff', background: 'linear-gradient(135deg, #6366f1, #818cf8)', padding: '3px 10px', borderRadius: '20px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px', boxShadow: '0 0 10px rgba(99,102,241,0.5)' }}>Tú</span>}
         </p>
       </div>
