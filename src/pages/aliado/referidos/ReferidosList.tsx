@@ -30,6 +30,7 @@ export default function ReferidosList() {
   const [showModal, setShowModal] = useState(false)
   const [form, setForm] = useState<ReferidoFormData>(initialForm)
   const [saving, setSaving] = useState(false)
+  const [modalError, setModalError] = useState<string | null>(null)
   const [comentarioAbierto, setComentarioAbierto] = useState<string | null>(null)
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
@@ -63,8 +64,9 @@ export default function ReferidosList() {
     setSaving(true)
     const { error } = await crearReferido(form, codigoAliado)
     setSaving(false)
-    if (error) { setError(error); return }
+    if (error) { setModalError(error); return }
     setShowModal(false)
+    setModalError(null)
     setForm(initialForm)
     cargar()
   }
@@ -245,7 +247,7 @@ export default function ReferidosList() {
           <div style={{ background: '#1a1c25', borderRadius: '16px', padding: '32px', width: '100%', maxWidth: '480px', maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
               <h3 style={{ color: '#fff', fontSize: '18px', fontWeight: 600, margin: 0 }}>Agregar referido</h3>
-              <button onClick={() => { setShowModal(false); setForm(initialForm) }} style={{ background: 'none', border: 'none', color: '#6b7280', cursor: 'pointer', fontSize: '20px', lineHeight: 1 }}>✕</button>
+              <button onClick={() => { setShowModal(false); setForm(initialForm); setModalError(null) }} style={{ background: 'none', border: 'none', color: '#6b7280', cursor: 'pointer', fontSize: '20px', lineHeight: 1 }}>✕</button>
             </div>
 
             <form onSubmit={handleCrear} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -323,8 +325,15 @@ export default function ReferidosList() {
                 </div>
               </div>
 
+              {modalError && (
+                <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.4)', color: '#fca5a5', borderRadius: '10px', padding: '14px 16px', fontSize: '14px', lineHeight: 1.5 }}>
+                  <strong style={{ display: 'block', marginBottom: '4px', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.4px', color: '#f87171' }}>No se puede registrar</strong>
+                  {modalError}
+                </div>
+              )}
+
               <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
-                <button type="button" onClick={() => { setShowModal(false); setForm(initialForm) }}
+                <button type="button" onClick={() => { setShowModal(false); setForm(initialForm); setModalError(null) }}
                   style={{ flex: 1, padding: '11px', background: 'transparent', border: '1px solid #2e3040', borderRadius: '8px', color: '#9ca3af', fontSize: '14px', cursor: 'pointer' }}>
                   Cancelar
                 </button>
