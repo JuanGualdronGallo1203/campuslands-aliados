@@ -89,7 +89,7 @@ export default function FiltrosLeads({ search, onSearch, filtroTrazabilidad, onT
         </div>
 
         {/* Filters Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '16px' }}>
           
           <div>
             <label style={labelStyle}>Trazabilidad</label>
