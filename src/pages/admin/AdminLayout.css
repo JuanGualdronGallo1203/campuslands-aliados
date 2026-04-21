@@ -3,6 +3,8 @@
 .admin-shell {
   display: flex;
   min-height: 100vh;
+  width: 100%;
+  overflow-x: hidden;
   background-color: #070709;
   background-image: 
     radial-gradient(ellipse at top right, rgba(99, 102, 241, 0.08) 0%, transparent 60%),
@@ -191,6 +193,7 @@
 .admin-main {
   margin-left: 260px;
   flex: 1;
+  min-width: 0;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
