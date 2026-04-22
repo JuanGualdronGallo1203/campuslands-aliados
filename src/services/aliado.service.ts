@@ -10,6 +10,8 @@ export interface AliadoPerfil {
   correo?: string
   codigo_aliado?: string
   gremio_id?: number
+  grupo_id?: number
+  lider_grupo?: boolean
   estado_aliado?: boolean
 }
 
@@ -136,10 +138,42 @@ export async function toggleEstadoAliado(id: number, estado: boolean): Promise<A
 export async function getAliadoPerfil(authUserId: string): Promise<ApiResponse<AliadoPerfil>> {
   const { data, error } = await supabase
     .from('aliado')
-    .select('id, nombre, apellido, correo, codigo_aliado, gremio_id, estado_aliado')
+    .select('id, nombre, apellido, correo, codigo_aliado, gremio_id, grupo_id, lider_grupo, estado_aliado')
     .eq('auth_user_id', authUserId)
     .single()
   return { data: data ?? null, error: error?.message ?? null }
+}
+
+export interface GrupoMiembro {
+  aliado_id: number
+  nombre: string
+  apellido: string | null
+  lider_grupo: boolean
+  referidos_concurso: number
+}
+
+export async function getGrupoConcurso(aliadoId: number): Promise<ApiResponse<GrupoMiembro[]>> {
+  const { data, error } = await supabase.rpc('get_grupo_concurso', { p_aliado_id: aliadoId })
+  if (error) return { data: null, error: error.message }
+  return {
+    data: (data as any[]).map(r => ({
+      aliado_id: Number(r.aliado_id),
+      nombre: r.nombre,
+      apellido: r.apellido ?? null,
+      lider_grupo: r.lider_grupo ?? false,
+      referidos_concurso: Number(r.referidos_concurso),
+    })),
+    error: null,
+  }
+}
+
+export async function getGrupoNombre(grupoId: number): Promise<string | null> {
+  const { data } = await supabase
+    .from('grupo')
+    .select('grupo_nombre')
+    .eq('id', grupoId)
+    .single()
+  return (data as any)?.grupo_nombre ?? null
 }
 
 export interface NuevoAliadoData {
@@ -229,6 +263,24 @@ export interface RankingRow {
   nombre: string
   apellido: string | null
   ganancia_mes: number
+}
+
+export interface RankingGrupoRow {
+  puesto: number
+  grupo_id: number
+  grupo_nombre: string
+  total_referidos: number
+}
+
+export async function getRankingGrupos(): Promise<RankingGrupoRow[]> {
+  const { data, error } = await supabase.rpc('get_ranking_grupos')
+  if (error || !data) return []
+  return (data as any[]).map(r => ({
+    puesto: Number(r.puesto),
+    grupo_id: Number(r.grupo_id),
+    grupo_nombre: r.grupo_nombre,
+    total_referidos: Number(r.total_referidos),
+  }))
 }
 
 export async function getRankingMensual(mes: number, anio: number): Promise<RankingRow[]> {
