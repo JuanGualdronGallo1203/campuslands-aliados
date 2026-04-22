@@ -22,10 +22,12 @@ import ReferidosList from './pages/aliado/referidos/ReferidosList'
 import DatosBancarios from './pages/aliado/datosBancarios/DatosBancarios'
 import MisDatos from './pages/aliado/misDatos/MisDatos'
 import AliadoRanking from './pages/aliado/ranking/AliadoRanking'
+import AliadoGrupo from './pages/aliado/grupo/AliadoGrupo'
 import AliadosAdminList from './pages/admin/aliados/AliadosAdminList'
 import AdminMisDatos from './pages/admin/misDatos/AdminMisDatos'
 import ReferidosAdminList from './pages/admin/referidos/ReferidosAdminList'
 import GremiosList from './pages/admin/gremios/GremiosList'
+import GruposAdminList from './pages/admin/grupos/GruposAdminList'
 import GremioCreate from './pages/admin/gremios/GremioCreate'
 import AliadosList from './pages/aliados/AliadosList'
 import AliadoDetail from './pages/aliados/AliadoDetail'
@@ -51,6 +53,7 @@ function App() {
               <Route path="leads" element={<LeadsList />} />
               <Route path="referidos" element={<ReferidosAdminList />} />
               <Route path="informes" element={<Informes />} />
+              <Route path="grupos" element={<GruposAdminList />} />
               <Route path="gremios" element={<GremiosList />} />
               <Route path="gremios/nuevo" element={<GremioCreate />} />
               <Route path="mis-datos" element={<AdminMisDatos />} />
@@ -76,6 +79,7 @@ function App() {
               <Route path="referidos" element={<ReferidosList />} />
               <Route path="datos-bancarios" element={<DatosBancarios />} />
               <Route path="mis-datos" element={<MisDatos />} />
+              <Route path="grupo" element={<AliadoGrupo />} />
               <Route path="ranking" element={<AliadoRanking />} />
             </Route>
           </Route>
