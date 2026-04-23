@@ -16,12 +16,6 @@ const inputStyle: React.CSSProperties = {
   colorScheme: 'dark',
 }
 
-const readonlyStyle: React.CSSProperties = {
-  ...inputStyle,
-  color: '#6b7280',
-  cursor: 'not-allowed',
-  background: '#0d0e14',
-}
 
 const labelStyle: React.CSSProperties = {
   display: 'block',
