@@ -28,7 +28,7 @@ export default function Register() {
       correo: form.correo || undefined,
       segundo_nombre: form.segundo_nombre || undefined,
       segundo_apellido: form.segundo_apellido || undefined,
-      documento: form.documento || undefined,
+      documento: form.documento,
     })
     setLoading(false)
     if (error) { setError(error); return }
@@ -101,9 +101,9 @@ export default function Register() {
 
             <div className="form-row">
               <div className="login-field">
-                <label htmlFor="documento">Documento de identidad</label>
+                <label htmlFor="documento">Documento de identidad *</label>
                 <div className="input-wrap">
-                  <input id="documento" name="documento" type="text" placeholder="(Opcional)" value={form.documento} onChange={handleChange} autoComplete="off" />
+                  <input id="documento" name="documento" type="text" placeholder="Ej: 1234567890" value={form.documento} onChange={handleChange} required autoComplete="off" />
                 </div>
               </div>
               <div className="login-field">
