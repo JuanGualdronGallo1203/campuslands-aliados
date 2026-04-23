@@ -115,7 +115,13 @@ export default function ComercialMisDatos() {
     setSavingPassword(true)
     const { error: err } = await supabase.auth.updateUser({ password: nuevaPassword })
     setSavingPassword(false)
-    if (err) { setErrorPassword(err.message); return }
+    if (err) {
+      const mensajesES: Record<string, string> = {
+        'New password should be different from the old password.': 'La nueva contraseña debe ser diferente a la contraseña actual.',
+      }
+      setErrorPassword(mensajesES[err.message] ?? err.message)
+      return
+    }
     setSuccessPassword(true)
     setNuevaPassword('')
     setConfirmarPassword('')
