@@ -75,7 +75,7 @@ function Podio({ top3 }: { top3: RankingRow[] }) {
             <div style={{ width: '100px', height: heightMap[r.puesto], background: `linear-gradient(to top, rgba(0,0,0,0.6) 0%, ${col}20 80%, ${col}40 100%)`, borderTop: `4px solid ${col}`, borderLeft: `1px solid ${col}30`, borderRight: `1px solid ${col}30`, borderTopLeftRadius: '16px', borderTopRightRadius: '16px', boxShadow: `0 -20px 50px -10px ${col}40, inset 0 2px 20px ${col}30`, display: 'flex', justifyContent: 'center', paddingTop: '16px', position: 'relative', overflow: 'hidden' }}>
               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 40%)' }} />
               <span style={{ color: col, fontWeight: 700, fontSize: isFirst ? '16px' : '14px', position: 'relative', zIndex: 2, letterSpacing: '0.5px' }}>
-                ${r.ganancia_mes.toLocaleString('es-CO')}
+                {r.total_referidos} refs.
               </span>
             </div>
           </div>
@@ -147,7 +147,7 @@ function RankRow({ row, esYo, displayPuesto }: { row: RankingRow; esYo: boolean;
         </p>
       </div>
       <p style={{ color: esYo ? '#a5b4fc' : '#9ca3af', fontWeight: esYo ? 700 : 500, fontSize: '15px', margin: 0, flexShrink: 0, fontFamily: '"Clash Display", sans-serif', letterSpacing: '0.5px' }}>
-        ${row.ganancia_mes.toLocaleString('es-CO')}
+        {row.total_referidos} refs.
       </p>
     </div>
   )
@@ -289,7 +289,7 @@ export default function AliadoRanking() {
               {!yoEnTop10 && miPuesto && (
                 <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '20px', padding: '12px', boxShadow: '0 0 24px rgba(99,102,241,0.15)' }}>
                   <p style={{ color: '#8b8d98', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em', margin: '0 0 8px 16px', fontWeight: 600 }}>Tu posición actual</p>
-                  <RankRow row={miPuesto} esYo displayPuesto={11} />
+                  <RankRow row={miPuesto} esYo />
                 </div>
               )}
               {top10.length === 0 && (
