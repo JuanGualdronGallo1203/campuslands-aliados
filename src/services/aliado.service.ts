@@ -262,7 +262,7 @@ export interface RankingRow {
   aliado_id: number
   nombre: string
   apellido: string | null
-  ganancia_mes: number
+  total_referidos: number
 }
 
 export interface RankingGrupoRow {
@@ -294,7 +294,7 @@ export async function getRankingMensual(mes: number, anio: number): Promise<Rank
     aliado_id: Number(r.aliado_id),
     nombre: r.nombre,
     apellido: r.apellido ?? null,
-    ganancia_mes: r.ganancia_mes,
+    total_referidos: Number(r.total_referidos),
   }))
 }
 

@@ -145,7 +145,6 @@ export default function Login() {
                   )}
                 </button>
               </div>
-              <a href="#" className="login-forgot">¿Olvidaste tu contraseña?</a>
             </div>
 
             {/* Error */}
