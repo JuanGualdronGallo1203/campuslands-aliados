@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { supabase } from '../../../lib/supabase'
 import {
   type LeadComercial,
   type LeadFormData,
@@ -6,7 +7,16 @@ import {
   type JornadaInteres,
   type Interes,
   type Prioridad,
+  type Observacion,
+  listarObservaciones,
+  listarTrazabilidadHistorial,
+  type TrazabilidadHistorial,
 } from '../../../services/comercial.service'
+import { listarMensajesAliado, type MensajeAliado } from '../../../services/referidos.service'
+
+type ChatItem =
+  | { tipo: 'comercial'; id: number; texto: string; created_at: string }
+  | { tipo: 'aliado';    id: number; texto: string; created_at: string }
 
 const TRAZABILIDAD: Trazabilidad[] = ['En proceso', 'Agendado', 'Sandbox', 'Activo', 'Expulsado', 'Retirado', 'Egresado']
 const JORNADAS: JornadaInteres[] = ['Diurna Presencial', 'Nocturna Presencial', 'Nocturna Virtual']
@@ -61,19 +71,104 @@ interface Props {
   leads: LeadComercial[]
   onSeguimiento: (lead: LeadComercial) => void
   onContactado: (lead: LeadComercial) => void
-  onComentario: (lead: LeadComercial, texto: string) => void
   onEditar: (referidoId: number, editForm: Partial<LeadFormData>) => Promise<string | null>
+  onObservacion: (lead: LeadComercial, texto: string) => Promise<Observacion | null>
 }
 
-export default function LeadsTabla({ leads, onSeguimiento, onContactado, onComentario, onEditar }: Props) {
-  const [editingComentario, setEditingComentario] = useState<number | null>(null)
-  const [comentarioTemp, setComentarioTemp] = useState('')
+export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEditar, onObservacion }: Props) {
+  const [comentarioModal, setComentarioModal] = useState<LeadComercial | null>(null)
   const [pendingSeguimiento, setPendingSeguimiento] = useState<LeadComercial | null>(null)
   const [editando, setEditando] = useState<LeadComercial | null>(null)
   const [editForm, setEditForm] = useState<Partial<LeadFormData>>({})
   const [editSaving, setEditSaving] = useState(false)
   const [editError, setEditError] = useState<string | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+
+  const [panelObs, setPanelObs] = useState<LeadComercial | null>(null)
+  const [chatItems, setChatItems] = useState<ChatItem[]>([])
+  const [historialTraz, setHistorialTraz] = useState<TrazabilidadHistorial[]>([])
+  const [obsTexto, setObsTexto] = useState('')
+  const [obsSaving, setObsSaving] = useState(false)
+  const [obsLoading, setObsLoading] = useState(false)
+  const [obsError, setObsError] = useState<string | null>(null)
+
+  function buildChat(obs: Observacion[], mens: MensajeAliado[]): ChatItem[] {
+    const items: ChatItem[] = [
+      ...obs.map(o  => ({ tipo: 'comercial' as const, id: o.id,  texto: o.texto,  created_at: o.created_at })),
+      ...mens.map(m => ({ tipo: 'aliado'    as const, id: m.id,  texto: m.texto,  created_at: m.created_at })),
+    ]
+    return items.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+  }
+
+  async function abrirPanelObs(lead: LeadComercial) {
+    setPanelObs(lead)
+    setObsTexto('')
+    setObsError(null)
+    setChatItems([])
+    setObsLoading(true)
+    const [resObs, resMens, resHist] = await Promise.all([
+      listarObservaciones(lead.referido_id),
+      listarMensajesAliado(lead.referido_id),
+      listarTrazabilidadHistorial(lead.referido_id),
+    ])
+    if (resObs.error || resMens.error) {
+      setObsError(`Error al cargar el chat: ${resObs.error ?? resMens.error}`)
+    }
+    setChatItems(buildChat(resObs.data ?? [], resMens.data ?? []))
+    setHistorialTraz(resHist.data ?? [])
+    setObsLoading(false)
+  }
+
+  async function enviarObservacion() {
+    if (!panelObs || !obsTexto.trim()) return
+    setObsSaving(true)
+    setObsError(null)
+    try {
+      const nueva = await onObservacion(panelObs, obsTexto.trim())
+      if (nueva) {
+        setChatItems(prev => [...prev, { tipo: 'comercial', id: nueva.id, texto: nueva.texto, created_at: nueva.created_at }])
+        setObsTexto('')
+      } else {
+        setObsError('No se pudo guardar. Intenta de nuevo.')
+      }
+    } catch {
+      setObsError('Error inesperado al guardar.')
+    } finally {
+      setObsSaving(false)
+    }
+  }
+
+  function formatFechaChat(iso: string): string {
+    const fecha = new Date(iso)
+    const hoy = new Date()
+    const ayer = new Date(hoy); ayer.setDate(hoy.getDate() - 1)
+    const hora = fecha.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
+    if (fecha.toDateString() === hoy.toDateString()) return `Hoy · ${hora}`
+    if (fecha.toDateString() === ayer.toDateString()) return `Ayer · ${hora}`
+    const diffDays = Math.floor((hoy.getTime() - fecha.getTime()) / 86400000)
+    if (diffDays < 7) {
+      const dias = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+      return `${dias[fecha.getDay()]} · ${hora}`
+    }
+    const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+    return `${fecha.getDate()} ${meses[fecha.getMonth()]} · ${hora}`
+  }
+
+  // Suscripción en tiempo real: mensajes nuevos del aliado mientras el panel está abierto
+  useEffect(() => {
+    if (!panelObs) return
+    const referidoId = panelObs.referido_id
+    const channel = supabase
+      .channel(`chat_comercial_${referidoId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensajes_aliado', filter: `referido_id=eq.${referidoId}` },
+        (payload) => {
+          const m = payload.new as { id: number; texto: string; created_at: string }
+          setChatItems(prev => [...prev, { tipo: 'aliado', id: m.id, texto: m.texto, created_at: m.created_at }])
+        }
+      )
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [panelObs?.referido_id])
 
   function abrirEdicion(lead: LeadComercial) {
     setEditando(lead)
@@ -106,7 +201,7 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onComen
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '1100px' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              {['Nombre', 'Teléfono', 'Edad', 'Prioridad', 'Interés', 'Trazabilidad', 'Jornada', 'Aliado', 'Seguimiento', 'Contactado', 'Comentario', ''].map(h => (
+              {['Nombre', 'Teléfono', 'Edad', 'Prioridad', 'Interés', 'Trazabilidad', 'Jornada', 'Aliado', 'Seguimiento', 'Contactado', 'Comentario aliado', 'Chat', ''].map(h => (
                 <th key={h} style={thStyle}>{h}</th>
               ))}
             </tr>
@@ -162,23 +257,22 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onComen
                       {l.contactado ? 'Sí' : 'No'}
                     </button>
                   </td>
-                  <td data-label="Comentario" style={{ ...tdStyle, minWidth: '180px' }}>
-                    {editingComentario === l.lead_id ? (
-                      <div style={{ display: 'flex', gap: '6px' }}>
-                        <input value={comentarioTemp} onChange={e => setComentarioTemp(e.target.value)}
-                          style={{ ...inputStyle, padding: '5px 8px', fontSize: '13px' }} autoFocus
-                          onKeyDown={e => { if (e.key === 'Enter') { onComentario(l, comentarioTemp); setEditingComentario(null) } }}
-                        />
-                        <button onClick={() => { onComentario(l, comentarioTemp); setEditingComentario(null) }} style={{ padding: '4px 10px', background: '#6366f1', border: 'none', borderRadius: '6px', color: '#fff', fontSize: '12px', cursor: 'pointer' }}>✓</button>
-                        <button onClick={() => setEditingComentario(null)} style={{ padding: '4px 10px', background: '#232530', border: '1px solid #2e3040', borderRadius: '6px', color: '#9ca3af', fontSize: '12px', cursor: 'pointer' }}>✕</button>
-                      </div>
-                    ) : (
-                      <span onClick={() => { setEditingComentario(l.lead_id); setComentarioTemp(l.comentarios ?? '') }}
-                        style={{ color: l.comentarios ? '#9ca3af' : '#4b5163', fontSize: '13px', cursor: 'pointer', display: 'block', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                        title={l.comentarios ?? 'Click para agregar comentario'}>
-                        {l.comentarios || 'Agregar...'}
+                  <td data-label="Comentario aliado" style={{ ...tdStyle, minWidth: '160px' }}>
+                    {l.comentarios ? (
+                      <span onClick={() => setComentarioModal(l)}
+                        style={{ color: '#9ca3af', fontSize: '13px', cursor: 'pointer', display: 'block', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                        title="Click para ver comentario completo">
+                        {l.comentarios}
                       </span>
+                    ) : (
+                      <span style={{ color: '#4b5163', fontSize: '13px' }}>—</span>
                     )}
+                  </td>
+                  <td data-label="Chat" style={tdStyle}>
+                    <button onClick={() => abrirPanelObs(l)}
+                      style={{ padding: '4px 12px', borderRadius: '20px', border: 'none', fontSize: '12px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', background: 'rgba(99,102,241,0.15)', color: '#818cf8' }}>
+                      💬 Abrir chat
+                    </button>
                   </td>
                   <td data-label="Acciones" style={tdStyle}>
                     <button onClick={() => abrirEdicion(l)} style={{ padding: '6px 14px', background: '#232530', border: '1px solid #2e3040', borderRadius: '6px', color: '#9ca3af', fontSize: '13px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
@@ -192,6 +286,27 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onComen
         </table>
       </div>
 
+      {/* Modal comentario aliado (solo lectura) */}
+      {comentarioModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: '20px' }}>
+          <div style={{ background: '#111218', border: '1px solid #2e3040', borderRadius: '14px', padding: '28px', width: '100%', maxWidth: '440px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+              <div>
+                <h3 style={{ color: '#f3f4f6', fontSize: '16px', fontWeight: 600, margin: '0 0 4px' }}>Comentario del aliado</h3>
+                <span style={{ fontSize: '13px', color: '#6b7280' }}>{nombreCompleto(comentarioModal)}</span>
+              </div>
+              <button onClick={() => setComentarioModal(null)} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '22px', cursor: 'pointer', lineHeight: 1 }}>×</button>
+            </div>
+            <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '10px', padding: '16px' }}>
+              <p style={{ margin: 0, fontSize: '14px', color: '#e5e7eb', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{comentarioModal.comentarios}</p>
+            </div>
+            <button onClick={() => setComentarioModal(null)} style={{ marginTop: '20px', width: '100%', padding: '10px', background: 'none', border: '1px solid #2e3040', borderRadius: '8px', color: '#9ca3af', fontSize: '14px', cursor: 'pointer' }}>
+              Cerrar
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Modal confirmación seguimiento */}
       {pendingSeguimiento && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: '20px' }}>
@@ -204,6 +319,118 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onComen
             <div style={{ display: 'flex', gap: '10px' }}>
               <button onClick={() => setPendingSeguimiento(null)} style={{ flex: 1, padding: '10px', background: 'none', border: '1px solid #2e3040', borderRadius: '8px', color: '#9ca3af', fontSize: '14px', cursor: 'pointer' }}>Cancelar</button>
               <button onClick={() => { onSeguimiento(pendingSeguimiento); setPendingSeguimiento(null) }} style={{ flex: 1, padding: '10px', background: 'linear-gradient(135deg, #6366f1, #7c3aed)', border: 'none', borderRadius: '8px', color: '#fff', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}>Confirmar</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Panel lateral chat */}
+      {panelObs && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 50, display: 'flex', justifyContent: 'flex-end' }}>
+          <div style={{ background: '#111218', borderLeft: '1px solid #2e3040', width: '100%', maxWidth: '460px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
+
+            {/* Header */}
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid #1e2030', flexShrink: 0 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div>
+                  <h3 style={{ margin: '0 0 4px', fontSize: '16px', color: '#f3f4f6', fontWeight: 700 }}>{nombreCompleto(panelObs)}</h3>
+                  <span style={{ fontSize: '12px', color: '#6b7280' }}>
+                    {panelObs.nombre_aliado ? `Aliado: ${panelObs.nombre_aliado}` : 'Sin aliado'} · mensajes del aliado (izquierda) y tus observaciones (derecha)
+                  </span>
+                </div>
+                <button onClick={() => setPanelObs(null)} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '22px', cursor: 'pointer', lineHeight: 1 }}>×</button>
+              </div>
+            </div>
+
+            {/* Chat */}
+            <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {obsLoading ? (
+                <p style={{ color: '#6b7280', fontSize: '14px', textAlign: 'center', marginTop: '32px' }}>Cargando actividad...</p>
+              ) : (
+                <>
+                  {/* Comentario del aliado (legacy) */}
+                  {panelObs.comentarios && (
+                    <div style={{ textAlign: 'center', margin: '0 0 4px' }}>
+                      <span style={{ fontSize: '11px', color: '#4b5163', background: '#1a1c25', padding: '3px 12px', borderRadius: '20px' }}>
+                        Nota inicial del aliado
+                      </span>
+                    </div>
+                  )}
+                  {panelObs.comentarios && (
+                    <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                      <div style={{ maxWidth: '80%', background: '#1e2030', border: '1px solid #2e3040', borderRadius: '14px 14px 14px 2px', padding: '10px 14px' }}>
+                        <p style={{ margin: '0 0 5px', fontSize: '14px', color: '#e5e7eb', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{panelObs.comentarios}</p>
+                        <span style={{ fontSize: '10px', color: '#6b7280', display: 'block', textAlign: 'right' }}>{panelObs.nombre_aliado ?? 'Aliado'} · nota inicial</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {chatItems.length === 0 && !panelObs.comentarios && (
+                    <p style={{ color: '#4b5163', fontSize: '13px', textAlign: 'center', marginTop: '40px' }}>Sin mensajes aún.</p>
+                  )}
+
+                  {chatItems.map(item => (
+                    item.tipo === 'comercial' ? (
+                      <div key={`c-${item.id}`} style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        <div style={{ maxWidth: '80%', background: 'rgba(99,102,241,0.18)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '14px 14px 2px 14px', padding: '10px 14px' }}>
+                          <p style={{ margin: '0 0 5px', fontSize: '14px', color: '#e5e7eb', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{item.texto}</p>
+                          <span style={{ fontSize: '10px', color: '#818cf8', display: 'block', textAlign: 'right' }}>Tú · {formatFechaChat(item.created_at)}</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div key={`a-${item.id}`} style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                        <div style={{ maxWidth: '80%', background: '#1e2030', border: '1px solid #2e3040', borderRadius: '14px 14px 14px 2px', padding: '10px 14px' }}>
+                          <p style={{ margin: '0 0 5px', fontSize: '14px', color: '#e5e7eb', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{item.texto}</p>
+                          <span style={{ fontSize: '10px', color: '#6b7280', display: 'block', textAlign: 'right' }}>{panelObs.nombre_aliado ?? 'Aliado'} · {formatFechaChat(item.created_at)}</span>
+                        </div>
+                      </div>
+                    )
+                  ))}
+
+                  {/* Historial trazabilidad al final */}
+                  {historialTraz.length > 0 && (
+                    <>
+                      <div style={{ textAlign: 'center', margin: '8px 0 4px' }}>
+                        <span style={{ fontSize: '11px', color: '#4b5163', background: '#1a1c25', padding: '3px 12px', borderRadius: '20px' }}>Historial de trazabilidad</span>
+                      </div>
+                      {historialTraz.slice().reverse().map(h => {
+                        const col = TRAZABILIDAD_COLOR[h.estado]
+                        return (
+                          <div key={h.id} style={{ display: 'flex', justifyContent: 'center' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '20px', padding: '5px 14px' }}>
+                              <span style={{ padding: '2px 8px', borderRadius: '20px', fontSize: '11px', fontWeight: 500, background: col?.bg, color: col?.color }}>{h.estado}</span>
+                              <span style={{ fontSize: '10px', color: '#4b5163' }}>{formatFechaChat(h.created_at)}</span>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Input */}
+            <div style={{ padding: '12px 16px 20px', borderTop: '1px solid #1e2030', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {obsError && (
+                <p style={{ margin: 0, fontSize: '12px', color: '#f87171', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '6px', padding: '8px 10px' }}>
+                  {obsError}
+                </p>
+              )}
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-end' }}>
+                <textarea
+                  value={obsTexto}
+                  onChange={e => setObsTexto(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarObservacion() } }}
+                  placeholder="Escribe una observación... (Enter para enviar)"
+                  rows={2}
+                  style={{ flex: 1, background: '#0d0e14', border: '1px solid #2e3040', borderRadius: '10px', padding: '10px 12px', fontSize: '14px', color: '#f3f4f6', outline: 'none', boxSizing: 'border-box', resize: 'none', fontFamily: 'inherit' }}
+                />
+                <button onClick={enviarObservacion} disabled={obsSaving || !obsTexto.trim()}
+                  style={{ padding: '10px 16px', background: obsSaving || !obsTexto.trim() ? '#374151' : 'linear-gradient(135deg, #6366f1, #7c3aed)', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: obsSaving || !obsTexto.trim() ? 'not-allowed' : 'pointer', flexShrink: 0, height: '42px' }}>
+                  {obsSaving ? '...' : 'Enviar'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

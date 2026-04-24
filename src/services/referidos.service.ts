@@ -209,6 +209,36 @@ export async function actualizarReferido(
   return { data: null, error: error?.message ?? null }
 }
 
+export interface MensajeAliado {
+  id: number
+  referido_id: number
+  codigo_aliado?: string
+  texto: string
+  created_at: string
+}
+
+export async function agregarMensajeAliado(
+  referidoId: number,
+  codigoAliado: string,
+  texto: string
+): Promise<ApiResponse<MensajeAliado>> {
+  const { data, error } = await supabase
+    .from('mensajes_aliado')
+    .insert({ referido_id: referidoId, codigo_aliado: codigoAliado, texto })
+    .select('id, referido_id, codigo_aliado, texto, created_at')
+    .single()
+  return { data: data ?? null, error: error?.message ?? null }
+}
+
+export async function listarMensajesAliado(referidoId: number): Promise<ApiResponse<MensajeAliado[]>> {
+  const { data, error } = await supabase
+    .from('mensajes_aliado')
+    .select('id, referido_id, codigo_aliado, texto, created_at')
+    .eq('referido_id', referidoId)
+    .order('created_at', { ascending: true })
+  return { data: data ?? null, error: error?.message ?? null }
+}
+
 export async function eliminarReferido(id: number): Promise<ApiResponse<null>> {
   const { error: leadsError } = await supabase
     .from('leads')

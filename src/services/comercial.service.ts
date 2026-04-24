@@ -36,6 +36,22 @@ export async function updateComercialDatos(id: number, payload: ComercialDatos):
   return { data: null, error: error?.message ?? null }
 }
 
+export interface Observacion {
+  id: number
+  referido_id: number
+  comercial_id?: number
+  texto: string
+  created_at: string
+}
+
+export interface TrazabilidadHistorial {
+  id: number
+  referido_id: number
+  comercial_id?: number
+  estado: Trazabilidad
+  created_at: string
+}
+
 export interface LeadComercial {
   lead_id: number
   fecha_creacion: string
@@ -202,4 +218,46 @@ export async function actualizarComentarioComercial(referidoId: number, comentar
     .update({ comentarios: comentario || null })
     .eq('id', referidoId)
   return { data: null, error: error?.message ?? null }
+}
+
+export async function agregarObservacion(
+  referidoId: number,
+  comercialId: number,
+  texto: string
+): Promise<ApiResponse<Observacion>> {
+  const { data, error } = await supabase
+    .from('observaciones_comercial')
+    .insert({ referido_id: referidoId, comercial_id: comercialId, texto })
+    .select('id, referido_id, comercial_id, texto, created_at')
+    .single()
+  return { data: data ?? null, error: error?.message ?? null }
+}
+
+export async function listarObservaciones(referidoId: number): Promise<ApiResponse<Observacion[]>> {
+  const { data, error } = await supabase
+    .from('observaciones_comercial')
+    .select('id, referido_id, comercial_id, texto, created_at')
+    .eq('referido_id', referidoId)
+    .order('created_at', { ascending: false })
+  return { data: data ?? null, error: error?.message ?? null }
+}
+
+export async function registrarTrazabilidad(
+  referidoId: number,
+  comercialId: number,
+  estado: Trazabilidad
+): Promise<ApiResponse<null>> {
+  const { error } = await supabase
+    .from('trazabilidad_historial')
+    .insert({ referido_id: referidoId, comercial_id: comercialId, estado })
+  return { data: null, error: error?.message ?? null }
+}
+
+export async function listarTrazabilidadHistorial(referidoId: number): Promise<ApiResponse<TrazabilidadHistorial[]>> {
+  const { data, error } = await supabase
+    .from('trazabilidad_historial')
+    .select('id, referido_id, comercial_id, estado, created_at')
+    .eq('referido_id', referidoId)
+    .order('created_at', { ascending: false })
+  return { data: data ?? null, error: error?.message ?? null }
 }

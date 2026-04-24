@@ -7,8 +7,11 @@ import {
   toggleSeguimientoLead,
   toggleContactadoLead,
   actualizarComentarioComercial,
+  agregarObservacion,
+  registrarTrazabilidad,
   type LeadComercial,
   type LeadFormData,
+  type Observacion,
 } from '../../../services/comercial.service'
 
 export function useLeads() {
@@ -32,8 +35,12 @@ export function useLeads() {
   }, [user])
 
   async function guardarEdicion(referidoId: number, editForm: Partial<LeadFormData>) {
+    const leadActual = leads.find(l => l.referido_id === referidoId)
     const { error: err } = await actualizarLead(referidoId, editForm)
     if (err) return err
+    if (comercialId && editForm.trazabilidad && editForm.trazabilidad !== leadActual?.trazabilidad) {
+      await registrarTrazabilidad(referidoId, comercialId, editForm.trazabilidad)
+    }
     setLeads(prev => prev.map(l =>
       l.referido_id === referidoId
         ? { ...l, ...editForm, nombre: editForm.nombre ?? l.nombre }
@@ -65,8 +72,14 @@ export function useLeads() {
     ))
   }
 
+  async function guardarObservacion(lead: LeadComercial, texto: string): Promise<Observacion | null> {
+    if (!comercialId) return null
+    const { data } = await agregarObservacion(lead.referido_id, comercialId, texto)
+    return data
+  }
+
   return {
     comercialId, leads, loading, error,
-    guardarEdicion, confirmarSeguimiento, toggleContactado, guardarComentario,
+    guardarEdicion, confirmarSeguimiento, toggleContactado, guardarComentario, guardarObservacion,
   }
 }
