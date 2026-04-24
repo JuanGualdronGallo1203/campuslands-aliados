@@ -1,12 +1,31 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useAuth } from '../../../context/AuthContext'
 import { getAliadoPerfil } from '../../../services/aliado.service'
+import { supabase } from '../../../lib/supabase'
 import {
   listarReferidos,
   crearReferido,
+  agregarMensajeAliado,
+  listarMensajesAliado,
   type Referido,
   type ReferidoFormData,
+  type MensajeAliado,
 } from '../../../services/referidos.service'
+import { listarObservaciones, listarTrazabilidadHistorial, type Observacion, type TrazabilidadHistorial } from '../../../services/comercial.service'
+
+const TRAZABILIDAD_COLOR: Record<string, { bg: string; color: string }> = {
+  'En proceso': { bg: 'rgba(245,158,11,0.15)',  color: '#fbbf24' },
+  'Agendado':   { bg: 'rgba(99,102,241,0.15)',  color: '#818cf8' },
+  'Sandbox':    { bg: 'rgba(20,184,166,0.15)',  color: '#2dd4bf' },
+  'Activo':     { bg: 'rgba(16,185,129,0.15)',  color: '#6ee7b7' },
+  'Expulsado':  { bg: 'rgba(239,68,68,0.15)',   color: '#fca5a5' },
+  'Retirado':   { bg: 'rgba(107,114,128,0.15)', color: '#9ca3af' },
+  'Egresado':   { bg: 'rgba(59,130,246,0.15)',  color: '#93c5fd' },
+}
+
+type ChatItem =
+  | { tipo: 'aliado'; id: number; texto: string; created_at: string }
+  | { tipo: 'comercial'; id: number; texto: string; created_at: string }
 
 const PAGE_SIZE = 50
 
@@ -32,6 +51,12 @@ export default function ReferidosList() {
   const [saving, setSaving] = useState(false)
   const [modalError, setModalError] = useState<string | null>(null)
   const [comentarioAbierto, setComentarioAbierto] = useState<string | null>(null)
+  const [panelActividad, setPanelActividad] = useState<Referido | null>(null)
+  const [chatItems, setChatItems] = useState<ChatItem[]>([])
+  const [obsLoading, setObsLoading] = useState(false)
+  const [nuevoMensaje, setNuevoMensaje] = useState('')
+  const [mensajeSaving, setMensajeSaving] = useState(false)
+  const [historialTraz, setHistorialTraz] = useState<TrazabilidadHistorial[]>([])
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
 
@@ -70,6 +95,78 @@ export default function ReferidosList() {
     setForm(initialForm)
     cargar()
   }
+
+  function buildChat(mensajes: MensajeAliado[], observaciones: Observacion[]): ChatItem[] {
+    const items: ChatItem[] = [
+      ...mensajes.map(m => ({ tipo: 'aliado' as const, id: m.id, texto: m.texto, created_at: m.created_at })),
+      ...observaciones.map(o => ({ tipo: 'comercial' as const, id: o.id, texto: o.texto, created_at: o.created_at })),
+    ]
+    return items.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+  }
+
+  async function abrirActividad(r: Referido) {
+    setPanelActividad(r)
+    setNuevoMensaje('')
+    setChatItems([])
+    setHistorialTraz([])
+    setObsLoading(true)
+    const [{ data: mensajes }, { data: obs }, { data: hist }] = await Promise.all([
+      listarMensajesAliado(r.id),
+      listarObservaciones(r.id),
+      listarTrazabilidadHistorial(r.id),
+    ])
+    setChatItems(buildChat(mensajes ?? [], obs ?? []))
+    setHistorialTraz(hist ?? [])
+    setObsLoading(false)
+  }
+
+  async function enviarMensajeAliado() {
+    if (!panelActividad || !codigoAliado || !nuevoMensaje.trim()) return
+    setMensajeSaving(true)
+    const { data } = await agregarMensajeAliado(panelActividad.id, codigoAliado, nuevoMensaje.trim())
+    if (data) {
+      setChatItems(prev => [...prev, { tipo: 'aliado', id: data.id, texto: data.texto, created_at: data.created_at }])
+      setNuevoMensaje('')
+    }
+    setMensajeSaving(false)
+  }
+
+  function formatFechaChat(iso: string): string {
+    const fecha = new Date(iso)
+    const hoy = new Date()
+    const ayer = new Date(hoy); ayer.setDate(hoy.getDate() - 1)
+    const hora = fecha.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
+    if (fecha.toDateString() === hoy.toDateString()) return `Hoy · ${hora}`
+    if (fecha.toDateString() === ayer.toDateString()) return `Ayer · ${hora}`
+    const diffDays = Math.floor((hoy.getTime() - fecha.getTime()) / 86400000)
+    if (diffDays < 7) {
+      const dias = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+      return `${dias[fecha.getDay()]} · ${hora}`
+    }
+    const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+    return `${fecha.getDate()} ${meses[fecha.getMonth()]} · ${hora}`
+  }
+
+  // Suscripción en tiempo real: observaciones y cambios de trazabilidad del comercial
+  useEffect(() => {
+    if (!panelActividad) return
+    const referidoId = panelActividad.id
+    const channel = supabase
+      .channel(`chat_aliado_${referidoId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'observaciones_comercial', filter: `referido_id=eq.${referidoId}` },
+        (payload) => {
+          const o = payload.new as { id: number; texto: string; created_at: string }
+          setChatItems(prev => [...prev, { tipo: 'comercial', id: o.id, texto: o.texto, created_at: o.created_at }])
+        }
+      )
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'trazabilidad_historial', filter: `referido_id=eq.${referidoId}` },
+        (payload) => {
+          setHistorialTraz(prev => [payload.new as TrazabilidadHistorial, ...prev])
+        }
+      )
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [panelActividad?.id])
 
   const inputStyle = {
     width: '100%', background: '#111218', border: '1px solid #2e3040',
@@ -146,7 +243,7 @@ export default function ReferidosList() {
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #1e2030' }}>
-                    {['Nombre', 'Edad', 'Interés', 'Trazabilidad', 'Jornada', 'Comercial', 'Comentarios'].map(h => (
+                    {['Nombre', 'Edad', 'Interés', 'Trazabilidad', 'Jornada', 'Comercial', 'Actividad'].map(h => (
                       <th key={h} style={{ padding: '13px 14px', textAlign: 'left', fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
@@ -164,24 +261,19 @@ export default function ReferidosList() {
                       <td data-label="Trazabilidad" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.trazabilidad ?? '—'}</td>
                       <td data-label="Jornada" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.jornada_interes ?? '—'}</td>
                       <td data-label="Comercial" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af', whiteSpace: 'nowrap' }}>{r.nombre_comercial ?? '—'}</td>
-                      <td data-label="Comentarios" style={{ padding: '13px 14px', minWidth: '180px', maxWidth: '200px' }}>
-                        {r.comentarios ? (
-                          <button
-                            type="button"
-                            onClick={() => setComentarioAbierto(r.comentarios!)}
-                            style={{
-                              background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-                              color: '#9ca3af', fontSize: '13px', textAlign: 'left', width: '100%',
-                              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                              display: 'block',
-                            }}
-                            title="Ver comentario completo"
-                          >
-                            {r.comentarios}
-                          </button>
-                        ) : (
-                          <span style={{ color: '#4b5163', fontSize: '13px' }}>—</span>
-                        )}
+                      <td data-label="Actividad" style={{ padding: '13px 14px' }}>
+                        <button
+                          type="button"
+                          onClick={() => abrirActividad(r)}
+                          style={{
+                            padding: '5px 14px', background: 'rgba(99,102,241,0.1)',
+                            border: '1px solid rgba(99,102,241,0.3)', borderRadius: '20px',
+                            color: '#818cf8', fontSize: '12px', fontWeight: 600,
+                            cursor: 'pointer', whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {r.comentarios ? 'Ver actividad' : 'Ver actividad'}
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -214,6 +306,116 @@ export default function ReferidosList() {
           </>
         )}
       </div>
+
+      {/* ── Panel actividad (chat) ── */}
+      {panelActividad && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 50, display: 'flex', justifyContent: 'flex-end' }}>
+          <div style={{ background: '#111218', borderLeft: '1px solid #2e3040', width: '100%', maxWidth: '460px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
+
+            {/* Header */}
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid #1e2030', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexShrink: 0 }}>
+              <div>
+                <h3 style={{ margin: '0 0 4px', fontSize: '16px', color: '#f3f4f6', fontWeight: 700 }}>
+                  {[panelActividad.nombre, panelActividad.apellido].filter(Boolean).join(' ')}
+                </h3>
+                <span style={{ fontSize: '12px', color: '#6b7280' }}>
+                  {panelActividad.nombre_comercial ? `Comercial: ${panelActividad.nombre_comercial}` : 'Sin comercial asignado'}
+                </span>
+              </div>
+              <button onClick={() => setPanelActividad(null)} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '22px', cursor: 'pointer', lineHeight: 1 }}>×</button>
+            </div>
+
+            {/* Chat area */}
+            <div style={{ flex: 1, overflowY: 'auto', padding: '20px 16px 8px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {obsLoading ? (
+                <p style={{ color: '#6b7280', fontSize: '14px', textAlign: 'center', marginTop: '32px' }}>Cargando actividad...</p>
+              ) : (
+                <>
+                  {/* Marca de registro */}
+                  {panelActividad.fecha_registro && (
+                    <div style={{ textAlign: 'center', margin: '0 0 4px' }}>
+                      <span style={{ fontSize: '11px', color: '#4b5163', background: '#1a1c25', padding: '3px 12px', borderRadius: '20px' }}>
+                        Referido registrado · {formatFechaChat(panelActividad.fecha_registro)}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Comentario legacy del aliado (campo original) */}
+                  {panelActividad.comentarios && (
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <div style={{ maxWidth: '80%', background: 'rgba(99,102,241,0.18)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '14px 14px 2px 14px', padding: '10px 14px' }}>
+                        <p style={{ margin: '0 0 5px', fontSize: '14px', color: '#e5e7eb', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{panelActividad.comentarios}</p>
+                        <span style={{ fontSize: '10px', color: '#818cf8', display: 'block', textAlign: 'right' }}>Tú · nota inicial</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Mensajes mezclados y ordenados por fecha */}
+                  {chatItems.length === 0 && !panelActividad.comentarios && (
+                    <p style={{ color: '#4b5163', fontSize: '13px', textAlign: 'center', marginTop: '40px' }}>Sin mensajes aún. Sé el primero en escribir.</p>
+                  )}
+                  {chatItems.map(item => (
+                    item.tipo === 'aliado' ? (
+                      <div key={`a-${item.id}`} style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                        <div style={{ maxWidth: '80%', background: 'rgba(99,102,241,0.18)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '14px 14px 2px 14px', padding: '10px 14px' }}>
+                          <p style={{ margin: '0 0 5px', fontSize: '14px', color: '#e5e7eb', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{item.texto}</p>
+                          <span style={{ fontSize: '10px', color: '#818cf8', display: 'block', textAlign: 'right' }}>Tú · {formatFechaChat(item.created_at)}</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <div key={`c-${item.id}`} style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                        <div style={{ maxWidth: '80%', background: '#1e2030', border: '1px solid #2e3040', borderRadius: '14px 14px 14px 2px', padding: '10px 14px' }}>
+                          <p style={{ margin: '0 0 5px', fontSize: '14px', color: '#e5e7eb', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{item.texto}</p>
+                          <span style={{ fontSize: '10px', color: '#6b7280', display: 'block', textAlign: 'right' }}>{panelActividad.nombre_comercial ?? 'Comercial'} · {formatFechaChat(item.created_at)}</span>
+                        </div>
+                      </div>
+                    )
+                  ))}
+
+                  {/* Historial de trazabilidad */}
+                  {historialTraz.length > 0 && (
+                    <>
+                      <div style={{ textAlign: 'center', margin: '8px 0 4px' }}>
+                        <span style={{ fontSize: '11px', color: '#4b5163', background: '#1a1c25', padding: '3px 12px', borderRadius: '20px' }}>Historial de trazabilidad</span>
+                      </div>
+                      {historialTraz.map(h => {
+                        const col = TRAZABILIDAD_COLOR[h.estado]
+                        return (
+                          <div key={h.id} style={{ display: 'flex', justifyContent: 'center' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '20px', padding: '5px 14px' }}>
+                              <span style={{ padding: '2px 8px', borderRadius: '20px', fontSize: '11px', fontWeight: 500, background: col?.bg, color: col?.color }}>{h.estado}</span>
+                              <span style={{ fontSize: '10px', color: '#4b5163' }}>{formatFechaChat(h.created_at)}</span>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Input nuevo mensaje */}
+            <div style={{ padding: '12px 16px 20px', borderTop: '1px solid #1e2030', flexShrink: 0, display: 'flex', gap: '10px', alignItems: 'flex-end' }}>
+              <textarea
+                value={nuevoMensaje}
+                onChange={e => setNuevoMensaje(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarMensajeAliado() } }}
+                placeholder="Escribe un mensaje... (Enter para enviar)"
+                rows={2}
+                style={{ flex: 1, background: '#0d0e14', border: '1px solid #2e3040', borderRadius: '10px', padding: '10px 12px', fontSize: '14px', color: '#f3f4f6', outline: 'none', boxSizing: 'border-box', resize: 'none', fontFamily: 'inherit' }}
+              />
+              <button
+                onClick={enviarMensajeAliado}
+                disabled={mensajeSaving || !nuevoMensaje.trim()}
+                style={{ padding: '10px 16px', background: mensajeSaving || !nuevoMensaje.trim() ? '#374151' : 'linear-gradient(135deg, #6366f1, #7c3aed)', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: mensajeSaving || !nuevoMensaje.trim() ? 'not-allowed' : 'pointer', flexShrink: 0, height: '42px' }}
+              >
+                {mensajeSaving ? '...' : 'Enviar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Modal comentario completo ── */}
       {comentarioAbierto !== null && (

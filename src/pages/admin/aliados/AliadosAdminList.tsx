@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   listarAliadosAdmin,
   listarGremios,
@@ -7,6 +7,7 @@ import {
   eliminarAliado,
   crearAliado,
   verificarTelefonoAliado,
+  cambiarPasswordAliado,
   type AliadoAdmin,
   type Gremio,
   type NuevoAliadoData,
@@ -69,6 +70,8 @@ export default function AliadosAdminList() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [searchDebounced, setSearchDebounced] = useState('')
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [sinGremio, setSinGremio] = useState(false)
   const [conGremio, setConGremio] = useState(false)
   const [estadoFiltro, setEstadoFiltro] = useState<'todos' | 'activo' | 'inactivo'>('todos')
@@ -85,6 +88,13 @@ export default function AliadosAdminList() {
   const [creando, setCreando] = useState(false)
   const [crearError, setCrearError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+
+  // Modal de cambio de contraseña
+  const [aliadoPassword, setAliadoPassword] = useState<AliadoAdmin | null>(null)
+  const [nuevaPassword, setNuevaPassword] = useState('')
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+  const [passwordSaving, setPasswordSaving] = useState(false)
+  const [passwordOk, setPasswordOk] = useState(false)
 
   // Modal de importación
   const [showImportar, setShowImportar] = useState(false)
@@ -172,6 +182,26 @@ export default function AliadosAdminList() {
     setAliados(prev => prev.map(a => a.id === selected.id ? updated : a))
     setSelected(updated)
     setEditando(false)
+  }
+
+  function abrirCambiarPassword(aliado: AliadoAdmin) {
+    setAliadoPassword(aliado)
+    setNuevaPassword('')
+    setPasswordError(null)
+    setPasswordOk(false)
+  }
+
+  async function handleCambiarPassword() {
+    if (!aliadoPassword) return
+    if (nuevaPassword.length < 8) { setPasswordError('Mínimo 8 caracteres.'); return }
+    setPasswordSaving(true)
+    setPasswordError(null)
+    setPasswordOk(false)
+    const { error } = await cambiarPasswordAliado(aliadoPassword.id, nuevaPassword)
+    setPasswordSaving(false)
+    if (error) { setPasswordError(error); return }
+    setPasswordOk(true)
+    setNuevaPassword('')
   }
 
   async function handleEliminar(aliado: AliadoAdmin) {
@@ -272,7 +302,7 @@ export default function AliadosAdminList() {
 
   // Bloquear scroll si hay alguna ventana emergente abierta
   useEffect(() => {
-    if (showCrear || selected || showImportar) {
+    if (showCrear || selected || showImportar || !!aliadoPassword) {
       document.body.style.overflow = 'hidden'
     } else {
       document.body.style.overflow = ''
@@ -280,10 +310,10 @@ export default function AliadosAdminList() {
     return () => {
       document.body.style.overflow = ''
     }
-  }, [showCrear, selected, showImportar])
+  }, [showCrear, selected, showImportar, aliadoPassword])
 
-  const filtrados = aliados.filter(a => {
-    const q = search.toLowerCase()
+  const filtrados = useMemo(() => aliados.filter(a => {
+    const q = searchDebounced.toLowerCase()
     const matchSearch =
       a.nombre?.toLowerCase().includes(q) ||
       a.apellido?.toLowerCase().includes(q) ||
@@ -299,7 +329,7 @@ export default function AliadosAdminList() {
       (estadoFiltro === 'activo' && a.estado_aliado) ||
       (estadoFiltro === 'inactivo' && !a.estado_aliado)
     return matchSearch && matchSinGremio && matchConGremio && matchGremio && matchEstado
-  })
+  }), [aliados, searchDebounced, sinGremio, conGremio, gremioFiltro, estadoFiltro])
 
   const thStyle = {
     padding: '14px 16px', textAlign: 'left' as const, fontSize: '12px',
@@ -368,7 +398,11 @@ export default function AliadosAdminList() {
                 type="text"
                 placeholder="Buscar por nombre, correo, código, ciudad o teléfono..."
                 value={search}
-                onChange={e => setSearch(e.target.value)}
+                onChange={e => {
+                  setSearch(e.target.value)
+                  if (searchTimer.current) clearTimeout(searchTimer.current)
+                  searchTimer.current = setTimeout(() => setSearchDebounced(e.target.value), 200)
+                }}
                 style={{
                   width: '100%', background: '#111218',
                   border: '1px solid #2e3040', borderRadius: '8px',
@@ -504,6 +538,12 @@ export default function AliadosAdminList() {
                         style={{ padding: '6px 14px', background: '#232530', border: '1px solid #2e3040', borderRadius: '6px', color: '#9ca3af', fontSize: '13px', cursor: 'pointer' }}
                       >
                         Ver detalle
+                      </button>
+                      <button
+                        onClick={() => abrirCambiarPassword(a)}
+                        style={{ padding: '6px 14px', background: 'rgba(99,102,241,0.1)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '6px', color: '#818cf8', fontSize: '13px', cursor: 'pointer' }}
+                      >
+                        Contraseña
                       </button>
                       <button
                         onClick={() => handleEliminar(a)}
@@ -878,6 +918,63 @@ export default function AliadosAdminList() {
                   Cerrar
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal Cambiar Contraseña ── */}
+      {aliadoPassword && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, padding: '20px' }}>
+          <div style={{ background: '#111218', border: '1px solid #2e3040', borderRadius: '14px', padding: '28px', width: '100%', maxWidth: '400px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
+              <div>
+                <h3 style={{ margin: '0 0 4px', fontSize: '16px', color: '#f3f4f6', fontWeight: 600 }}>Cambiar contraseña</h3>
+                <span style={{ fontSize: '13px', color: '#6b7280' }}>{aliadoPassword.nombre} {aliadoPassword.apellido ?? ''}</span>
+              </div>
+              <button onClick={() => setAliadoPassword(null)} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '22px', cursor: 'pointer', lineHeight: 1 }}>×</button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label style={labelStyle}>Nueva contraseña</label>
+                <input
+                  type="password"
+                  value={nuevaPassword}
+                  onChange={e => { setNuevaPassword(e.target.value); setPasswordError(null); setPasswordOk(false) }}
+                  placeholder="Mínimo 8 caracteres"
+                  style={passwordError ? inputErrorStyle : inputStyle}
+                  autoFocus
+                />
+                {passwordError && <p style={fieldErrStyle}>{passwordError}</p>}
+              </div>
+
+              {passwordOk && (
+                <p style={{ margin: 0, fontSize: '13px', color: '#6ee7b7', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '6px', padding: '10px 12px' }}>
+                  Contraseña actualizada correctamente.
+                </p>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
+              <button
+                onClick={() => setAliadoPassword(null)}
+                style={{ flex: 1, padding: '10px', background: 'none', border: '1px solid #2e3040', borderRadius: '8px', color: '#9ca3af', fontSize: '14px', cursor: 'pointer' }}
+              >
+                Cerrar
+              </button>
+              <button
+                onClick={handleCambiarPassword}
+                disabled={passwordSaving || !nuevaPassword}
+                style={{
+                  flex: 1, padding: '10px',
+                  background: passwordSaving || !nuevaPassword ? '#374151' : 'linear-gradient(135deg, #6366f1, #7c3aed)',
+                  border: 'none', borderRadius: '8px', color: '#fff',
+                  fontSize: '14px', fontWeight: 600, cursor: passwordSaving || !nuevaPassword ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {passwordSaving ? 'Guardando...' : 'Guardar'}
+              </button>
             </div>
           </div>
         </div>

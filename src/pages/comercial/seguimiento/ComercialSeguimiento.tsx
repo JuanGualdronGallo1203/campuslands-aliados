@@ -5,7 +5,7 @@ import FiltrosLeads from '../leads/FiltrosLeads'
 import { type Trazabilidad, type Interes, type Prioridad } from '../../../services/comercial.service'
 
 export default function ComercialSeguimiento() {
-  const { leads, loading, error, guardarEdicion, confirmarSeguimiento, toggleContactado, guardarComentario } = useLeads()
+  const { leads, loading, error, guardarEdicion, confirmarSeguimiento, toggleContactado, guardarObservacion } = useLeads()
 
   const [search, setSearch] = useState('')
   const [filtroTrazabilidad, setFiltroTrazabilidad] = useState<Trazabilidad | null>(null)
@@ -49,8 +49,8 @@ export default function ComercialSeguimiento() {
             leads={filtrados}
             onSeguimiento={confirmarSeguimiento}
             onContactado={toggleContactado}
-            onComentario={guardarComentario}
             onEditar={guardarEdicion}
+            onObservacion={guardarObservacion}
           />
         )}
       </div>

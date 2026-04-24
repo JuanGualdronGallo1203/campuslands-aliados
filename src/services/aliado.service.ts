@@ -108,13 +108,14 @@ export interface AliadoAdmin {
   subgremio_id?: number
   nombre_gremio?: string
   nombre_subgremio?: string
+  auth_user_id?: string
 }
 
 export async function listarAliadosAdmin(): Promise<ApiResponse<AliadoAdmin[]>> {
   const { data, error } = await supabase
     .from('aliado')
     .select(`
-      id, nombre, segundo_nombre, apellido, segundo_apellido, correo, documento,
+      id, auth_user_id, nombre, segundo_nombre, apellido, segundo_apellido, correo, documento,
       telefono, ciudad, genero, dirrecion, barrio, fecha_nacimiento, estado_aliado,
       fecha_creacion, codigo_aliado, gremio_id, subgremio_id,
       gremio(nombre_gremio),
@@ -334,4 +335,25 @@ export async function getUltimos5Meses(aliadoId: number, codigoAliado: string): 
   }
 
   return meses
+}
+
+export async function cambiarPasswordAliado(
+  aliadoId: number,
+  nuevaPassword: string
+): Promise<ApiResponse<null>> {
+  const headers = await getAuthHeaders()
+  const { data, error } = await supabase.functions.invoke('admin-cambiar-password', {
+    body: { aliado_id: aliadoId, nueva_password: nuevaPassword },
+    headers,
+  })
+  if (error) {
+    try {
+      const body = await (error as any).context?.json?.()
+      return { data: null, error: body?.error ?? error.message }
+    } catch {
+      return { data: null, error: error.message }
+    }
+  }
+  if (data?.error) return { data: null, error: data.error }
+  return { data: null, error: null }
 }
