@@ -91,6 +91,7 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
   const [obsSaving, setObsSaving] = useState(false)
   const [obsLoading, setObsLoading] = useState(false)
   const [obsError, setObsError] = useState<string | null>(null)
+  const [mostrarHistorial, setMostrarHistorial] = useState(false)
 
   function buildChat(obs: Observacion[], mens: MensajeAliado[]): ChatItem[] {
     const items: ChatItem[] = [
@@ -105,6 +106,7 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
     setObsTexto('')
     setObsError(null)
     setChatItems([])
+    setMostrarHistorial(false)
     setObsLoading(true)
     const [resObs, resMens, resHist] = await Promise.all([
       listarObservaciones(lead.referido_id),
@@ -335,12 +337,41 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
                 <div>
                   <h3 style={{ margin: '0 0 4px', fontSize: '16px', color: '#f3f4f6', fontWeight: 700 }}>{nombreCompleto(panelObs)}</h3>
                   <span style={{ fontSize: '12px', color: '#6b7280' }}>
-                    {panelObs.nombre_aliado ? `Aliado: ${panelObs.nombre_aliado}` : 'Sin aliado'} · mensajes del aliado (izquierda) y tus observaciones (derecha)
+                    {panelObs.nombre_aliado ? `Aliado: ${panelObs.nombre_aliado}` : 'Sin aliado'}
                   </span>
+                  <div style={{ marginTop: '10px' }}>
+                    <button
+                      onClick={() => setMostrarHistorial(prev => !prev)}
+                      style={{ padding: '5px 14px', background: mostrarHistorial ? 'rgba(99,102,241,0.2)' : 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.35)', borderRadius: '20px', color: '#818cf8', fontSize: '11px', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                    >
+                      📋 Historial Trazabilidad {mostrarHistorial ? '▲' : '▼'}
+                    </button>
+                  </div>
                 </div>
                 <button onClick={() => setPanelObs(null)} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '22px', cursor: 'pointer', lineHeight: 1 }}>×</button>
               </div>
             </div>
+
+            {/* Historial de trazabilidad colapsable */}
+            {mostrarHistorial && (
+              <div style={{ borderBottom: '1px solid #1e2030', padding: '12px 16px', flexShrink: 0, maxHeight: '220px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(255,255,255,0.01)' }}>
+                {historialTraz.length === 0 ? (
+                  <p style={{ color: '#4b5163', fontSize: '13px', textAlign: 'center', margin: '8px 0' }}>Sin cambios de trazabilidad aún.</p>
+                ) : (
+                  historialTraz.slice().reverse().map(h => {
+                    const col = TRAZABILIDAD_COLOR[h.estado]
+                    return (
+                      <div key={h.id} style={{ display: 'flex', justifyContent: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '20px', padding: '5px 14px' }}>
+                          <span style={{ padding: '2px 8px', borderRadius: '20px', fontSize: '11px', fontWeight: 500, background: col?.bg, color: col?.color }}>{h.estado}</span>
+                          <span style={{ fontSize: '10px', color: '#4b5163' }}>{formatFechaChat(h.created_at)}</span>
+                        </div>
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            )}
 
             {/* Chat */}
             <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -387,25 +418,6 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
                     )
                   ))}
 
-                  {/* Historial trazabilidad al final */}
-                  {historialTraz.length > 0 && (
-                    <>
-                      <div style={{ textAlign: 'center', margin: '8px 0 4px' }}>
-                        <span style={{ fontSize: '11px', color: '#4b5163', background: '#1a1c25', padding: '3px 12px', borderRadius: '20px' }}>Historial de trazabilidad</span>
-                      </div>
-                      {historialTraz.slice().reverse().map(h => {
-                        const col = TRAZABILIDAD_COLOR[h.estado]
-                        return (
-                          <div key={h.id} style={{ display: 'flex', justifyContent: 'center' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '20px', padding: '5px 14px' }}>
-                              <span style={{ padding: '2px 8px', borderRadius: '20px', fontSize: '11px', fontWeight: 500, background: col?.bg, color: col?.color }}>{h.estado}</span>
-                              <span style={{ fontSize: '10px', color: '#4b5163' }}>{formatFechaChat(h.created_at)}</span>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </>
-                  )}
                 </>
               )}
             </div>
