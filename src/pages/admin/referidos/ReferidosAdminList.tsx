@@ -9,7 +9,7 @@ import type { Comercial } from '../../../types'
 import ImportarReferidosModal from './ImportarReferidosModal'
 import { supabase } from '../../../lib/supabase'
 
-const INTERESES = ['Interesado', 'No interesado', 'Indeciso']
+const INTERESES = ['Interesado', 'No interesado', 'Indeciso', 'Propuesto']
 const PRIORIDADES = ['Baja', 'Media', 'Alta', 'VIP']
 const JORNADAS = ['Diurna Presencial', 'Nocturna Presencial', 'Nocturna Virtual']
 
@@ -24,6 +24,7 @@ const INTERES_COLOR: Record<string, { bg: string; color: string }> = {
   Interesado:      { bg: 'rgba(16,185,129,0.15)',  color: '#6ee7b7' },
   'No interesado': { bg: 'rgba(239,68,68,0.15)',   color: '#f87171' },
   Indeciso:        { bg: 'rgba(245,158,11,0.15)',  color: '#fcd34d' },
+  Propuesto:       { bg: 'rgba(168,85,247,0.15)',  color: '#d8b4fe' },
 }
 
 function Badge({ text, map }: { text?: string; map: Record<string, { bg: string; color: string }> }) {

@@ -3,7 +3,7 @@ import type { ApiResponse } from '../types'
 
 export type Trazabilidad = 'En proceso' | 'Agendado' | 'Sandbox' | 'Activo' | 'Expulsado' | 'Retirado' | 'Egresado'
 export type JornadaInteres = 'Diurna Presencial' | 'Nocturna Presencial' | 'Nocturna Virtual'
-export type Interes = 'Interesado' | 'No interesado' | 'Indeciso'
+export type Interes = 'Interesado' | 'No interesado' | 'Indeciso' | 'Propuesto'
 export type Prioridad = 'Baja' | 'Media' | 'Alta' | 'VIP'
 
 export interface ComercialPerfil {
@@ -71,6 +71,8 @@ export interface LeadComercial {
   contactado: boolean
   comentarios?: string
   prioridad?: Prioridad
+  fecha_registro?: string
+  fecha_contactado?: string
 }
 
 export interface LeadFormData {
@@ -103,7 +105,7 @@ export async function listarLeadsComercial(comercialId: number): Promise<ApiResp
       referido (
         id, nombre, segundo_nombre, apellido, segund_apellido,
         telefono, edad, interes, trazabilidad,
-        jornada_interes, seguimiento, codigo_aliado, comentarios, contactado, prioridad
+        jornada_interes, seguimiento, codigo_aliado, comentarios, contactado, prioridad, fecha_registro, fecha_contactado
       )
     `)
     .eq('comercial_id', comercialId)
@@ -129,6 +131,8 @@ export async function listarLeadsComercial(comercialId: number): Promise<ApiResp
     seguimiento: row.referido.seguimiento ?? false,
     codigo_aliado: row.referido.codigo_aliado,
     comentarios: row.referido.comentarios,
+    fecha_registro: row.referido.fecha_registro,
+    fecha_contactado: row.referido.fecha_contactado,
   }))
 
   // Obtener nombres de aliados por codigo_aliado
