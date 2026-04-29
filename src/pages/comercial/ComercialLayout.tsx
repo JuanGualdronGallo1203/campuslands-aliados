@@ -132,9 +132,9 @@ export default function ComercialLayout() {
         </div>
       </aside>
 
-      {/* ── Campanita desktop (fija, top-right) ── */}
+      {/* ── Campanita desktop (absoluta al top de la página) ── */}
       {comercialId && (
-        <div className="campana-desktop" style={{ position: 'fixed', top: '18px', right: '20px', zIndex: 45 }}>
+        <div className="campana-desktop" style={{ position: 'absolute', top: '18px', right: '20px', zIndex: 45 }}>
           <CampanillaNotificaciones tipo="comercial" entityId={comercialId} />
         </div>
       )}

@@ -2,7 +2,7 @@ import { type Trazabilidad, type Interes, type Prioridad } from '../../../servic
 import { TRAZABILIDAD_COLOR, INTERES_COLOR, PRIORIDAD_COLOR } from './LeadsTabla'
 
 const TRAZABILIDAD: Trazabilidad[] = ['En proceso', 'Agendado', 'Sandbox', 'Activo', 'Expulsado', 'Retirado', 'Egresado']
-const INTERESES: Interes[] = ['Interesado', 'No interesado', 'Indeciso']
+const INTERESES: Interes[] = ['Interesado', 'No interesado', 'Indeciso', 'Propuesto']
 const PRIORIDADES: Prioridad[] = ['Baja', 'Media', 'Alta', 'VIP']
 
 interface Props {

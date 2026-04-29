@@ -20,7 +20,7 @@ type ChatItem =
 
 const TRAZABILIDAD: Trazabilidad[] = ['En proceso', 'Agendado', 'Sandbox', 'Activo', 'Expulsado', 'Retirado', 'Egresado']
 const JORNADAS: JornadaInteres[] = ['Diurna Presencial', 'Nocturna Presencial', 'Nocturna Virtual']
-const INTERESES: Interes[] = ['Interesado', 'No interesado', 'Indeciso']
+const INTERESES: Interes[] = ['Interesado', 'No interesado', 'Indeciso', 'Propuesto']
 const PRIORIDADES: Prioridad[] = ['Baja', 'Media', 'Alta', 'VIP']
 
 export const TRAZABILIDAD_COLOR: Record<string, { bg: string; color: string }> = {
@@ -37,6 +37,7 @@ export const INTERES_COLOR: Record<string, { bg: string; color: string }> = {
   'Interesado':    { bg: 'rgba(16,185,129,0.15)', color: '#6ee7b7' },
   'No interesado': { bg: 'rgba(239,68,68,0.15)',  color: '#fca5a5' },
   'Indeciso':      { bg: 'rgba(245,158,11,0.15)', color: '#fbbf24' },
+  'Propuesto':     { bg: 'rgba(168,85,247,0.15)', color: '#d8b4fe' },
 }
 
 export const PRIORIDAD_COLOR: Record<string, { bg: string; color: string }> = {
@@ -203,7 +204,7 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '1100px' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              {['Nombre', 'Teléfono', 'Edad', 'Prioridad', 'Interés', 'Trazabilidad', 'Jornada', 'Aliado', 'Seguimiento', 'Contactado', 'Comentario aliado', 'Chat', ''].map(h => (
+              {['Nombre', 'Teléfono', 'Edad', 'Prioridad', 'Interés', 'Trazabilidad', 'Jornada', 'Aliado', 'Fecha registro', 'Fecha contactado', 'Seguimiento', 'Contactado', 'Comentario aliado', 'Chat', ''].map(h => (
                 <th key={h} style={thStyle}>{h}</th>
               ))}
             </tr>
@@ -246,6 +247,16 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
                         {l.nombre_aliado}
                       </span>
                     ) : <span style={{ color: '#4b5163' }}>—</span>}
+                  </td>
+                  <td data-label="Fecha registro" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                    {l.fecha_registro
+                      ? new Date(l.fecha_registro).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })
+                      : <span style={{ color: '#4b5163' }}>—</span>}
+                  </td>
+                  <td data-label="Fecha contactado" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                    {l.fecha_contactado
+                      ? new Date(l.fecha_contactado).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })
+                      : <span style={{ color: '#4b5163' }}>—</span>}
                   </td>
                   <td data-label="Seguimiento" style={tdStyle}>
                     <button onClick={() => setPendingSeguimiento(l)}

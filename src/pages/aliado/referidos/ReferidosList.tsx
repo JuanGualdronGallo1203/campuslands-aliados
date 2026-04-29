@@ -23,6 +23,19 @@ const TRAZABILIDAD_COLOR: Record<string, { bg: string; color: string }> = {
   'Egresado':   { bg: 'rgba(59,130,246,0.15)',  color: '#93c5fd' },
 }
 
+const INTERES_COLOR: Record<string, { bg: string; color: string }> = {
+  'Interesado':    { bg: 'rgba(16,185,129,0.15)', color: '#6ee7b7' },
+  'No interesado': { bg: 'rgba(239,68,68,0.15)',  color: '#fca5a5' },
+  'Indeciso':      { bg: 'rgba(245,158,11,0.15)', color: '#fbbf24' },
+  'Propuesto':     { bg: 'rgba(168,85,247,0.15)', color: '#d8b4fe' },
+}
+
+const JORNADA_COLOR: Record<string, { bg: string; color: string }> = {
+  'Diurna Presencial':   { bg: 'rgba(250,204,21,0.12)',  color: '#fde68a' },
+  'Nocturna Presencial': { bg: 'rgba(124,58,237,0.15)',  color: '#c4b5fd' },
+  'Nocturna Virtual':    { bg: 'rgba(20,184,166,0.15)',  color: '#5eead4' },
+}
+
 type ChatItem =
   | { tipo: 'aliado'; id: number; texto: string; created_at: string }
   | { tipo: 'comercial'; id: number; texto: string; created_at: string }
@@ -182,7 +195,17 @@ export default function ReferidosList() {
       <div className="admin-topbar">
         <div>
           <h1>Mis referidos</h1>
-          <p>{total} referido{total !== 1 ? 's' : ''} en total</p>
+          <p style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{
+              padding: '2px 10px', borderRadius: '20px',
+              background: 'linear-gradient(135deg, rgba(99,102,241,0.18), rgba(124,58,237,0.18))',
+              border: '1px solid rgba(99,102,241,0.35)',
+              color: '#c4b5fd', fontSize: '12px', fontWeight: 600,
+            }}>
+              {total}
+            </span>
+            referido{total !== 1 ? 's' : ''} en total
+          </p>
         </div>
         <button
           onClick={() => setShowModal(true)}
@@ -241,44 +264,76 @@ export default function ReferidosList() {
           <p style={{ color: '#6b7280' }}>No hay referidos aún.</p>
         ) : (
           <>
-            <div style={{ background: '#1a1c25', borderRadius: '12px', overflow: 'auto' }}>
+            <div style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '16px', overflow: 'auto', boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
                 <thead>
-                  <tr style={{ borderBottom: '1px solid #1e2030' }}>
+                  <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                     {['Nombre', 'Edad', 'Interés', 'Trazabilidad', 'Jornada', 'Comercial', 'Actividad'].map(h => (
                       <th key={h} style={{ padding: '13px 14px', textAlign: 'left', fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {referidos.map(r => (
-                    <tr key={r.id} style={{ borderBottom: '1px solid #1e2030' }}>
-                      <td data-label="Nombre" style={{ padding: '13px 14px', color: '#f3f4f6', fontSize: '14px', fontWeight: 500, whiteSpace: 'nowrap' }}>
-                        {[r.nombre, r.segundo_nombre, r.apellido, r.segund_apellido].filter(Boolean).join(' ')}
-                      </td>
-                      <td data-label="Edad" style={{ padding: '13px 14px', color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
-                        {r.edad != null ? `${r.edad} años` : '—'}
-                      </td>
-                      <td data-label="Interés" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.interes ?? '—'}</td>
-                      <td data-label="Trazabilidad" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.trazabilidad ?? '—'}</td>
-                      <td data-label="Jornada" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af' }}>{r.jornada_interes ?? '—'}</td>
-                      <td data-label="Comercial" style={{ padding: '13px 14px', fontSize: '13px', color: '#9ca3af', whiteSpace: 'nowrap' }}>{r.nombre_comercial ?? '—'}</td>
-                      <td data-label="Actividad" style={{ padding: '13px 14px' }}>
-                        <button
-                          type="button"
-                          onClick={() => abrirActividad(r)}
-                          style={{
-                            padding: '5px 14px', background: 'rgba(99,102,241,0.1)',
-                            border: '1px solid rgba(99,102,241,0.3)', borderRadius: '20px',
-                            color: '#818cf8', fontSize: '12px', fontWeight: 600,
-                            cursor: 'pointer', whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {r.comentarios ? 'Ver actividad' : 'Ver actividad'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {referidos.map(r => {
+                    const trazColor = r.trazabilidad ? TRAZABILIDAD_COLOR[r.trazabilidad] : null
+                    const interesColor = r.interes ? INTERES_COLOR[r.interes] : null
+                    const jornadaColor = r.jornada_interes ? JORNADA_COLOR[r.jornada_interes] : null
+                    return (
+                      <tr key={r.id}
+                        style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', transition: 'background 0.2s', backgroundColor: 'transparent' }}
+                        onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.015)'}
+                        onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>
+                        <td data-label="Nombre" style={{ padding: '13px 14px', color: '#f3f4f6', fontSize: '14px', fontWeight: 500, whiteSpace: 'nowrap' }}>
+                          {[r.nombre, r.segundo_nombre, r.apellido, r.segund_apellido].filter(Boolean).join(' ')}
+                        </td>
+                        <td data-label="Edad" style={{ padding: '13px 14px', color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                          {r.edad != null ? `${r.edad} años` : '—'}
+                        </td>
+                        <td data-label="Interés" style={{ padding: '13px 14px' }}>
+                          {interesColor ? (
+                            <span style={{ padding: '3px 9px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, background: interesColor.bg, color: interesColor.color, whiteSpace: 'nowrap' }}>
+                              {r.interes}
+                            </span>
+                          ) : <span style={{ color: '#4b5163' }}>—</span>}
+                        </td>
+                        <td data-label="Trazabilidad" style={{ padding: '13px 14px' }}>
+                          {trazColor ? (
+                            <span style={{ padding: '3px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, background: trazColor.bg, color: trazColor.color, whiteSpace: 'nowrap' }}>
+                              {r.trazabilidad}
+                            </span>
+                          ) : <span style={{ color: '#4b5163' }}>—</span>}
+                        </td>
+                        <td data-label="Jornada" style={{ padding: '13px 14px' }}>
+                          {jornadaColor ? (
+                            <span style={{ padding: '3px 9px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, background: jornadaColor.bg, color: jornadaColor.color, whiteSpace: 'nowrap' }}>
+                              {r.jornada_interes}
+                            </span>
+                          ) : <span style={{ color: '#4b5163' }}>—</span>}
+                        </td>
+                        <td data-label="Comercial" style={{ padding: '13px 14px', whiteSpace: 'nowrap' }}>
+                          {r.nombre_comercial ? (
+                            <span style={{ padding: '3px 9px', borderRadius: '6px', background: 'rgba(99,102,241,0.1)', color: '#818cf8', fontSize: '12px', fontWeight: 500 }}>
+                              {r.nombre_comercial}
+                            </span>
+                          ) : <span style={{ color: '#4b5163', fontSize: '13px' }}>—</span>}
+                        </td>
+                        <td data-label="Actividad" style={{ padding: '13px 14px' }}>
+                          <button
+                            type="button"
+                            onClick={() => abrirActividad(r)}
+                            style={{
+                              padding: '5px 14px', background: 'rgba(99,102,241,0.1)',
+                              border: '1px solid rgba(99,102,241,0.3)', borderRadius: '20px',
+                              color: '#818cf8', fontSize: '12px', fontWeight: 600,
+                              cursor: 'pointer', whiteSpace: 'nowrap',
+                            }}
+                          >
+                            💬 Ver actividad
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
