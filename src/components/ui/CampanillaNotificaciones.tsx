@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import {
   listarNotificaciones,
   marcarTodasLeidas,
+  marcarUnaLeida,
   type Notificacion,
 } from '../../services/notificacion.service'
 
@@ -70,6 +71,11 @@ export default function CampanillaNotificaciones({ tipo, entityId }: Props) {
   async function handleMarcarLeidas() {
     await marcarTodasLeidas(tipo, entityId)
     setNotifs(prev => prev.map(n => ({ ...n, leida: true })))
+  }
+
+  async function handleMarcarUna(id: number) {
+    await marcarUnaLeida(id)
+    setNotifs(prev => prev.map(n => n.id === id ? { ...n, leida: true } : n))
   }
 
   return (
@@ -196,6 +202,15 @@ export default function CampanillaNotificaciones({ tipo, entityId }: Props) {
                       {formatFecha(n.fecha_creacion)}
                     </span>
                   </div>
+                  {!n.leida && (
+                    <button
+                      onClick={() => handleMarcarUna(n.id)}
+                      title="Marcar como leída"
+                      style={{ background: 'none', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '6px', color: '#6366f1', cursor: 'pointer', padding: '2px 7px', fontSize: '11px', fontWeight: 600, flexShrink: 0, alignSelf: 'flex-start', marginTop: '2px' }}
+                    >
+                      ✓
+                    </button>
+                  )}
                 </div>
               ))
             )}

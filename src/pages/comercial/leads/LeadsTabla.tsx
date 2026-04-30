@@ -10,6 +10,8 @@ import {
   type Observacion,
   listarObservaciones,
   listarTrazabilidadHistorial,
+  editarObservacion,
+  eliminarObservacion,
   type TrazabilidadHistorial,
 } from '../../../services/comercial.service'
 import { listarMensajesAliado, type MensajeAliado } from '../../../services/referidos.service'
@@ -20,7 +22,7 @@ type ChatItem =
 
 const TRAZABILIDAD: Trazabilidad[] = ['En proceso', 'Agendado', 'Sandbox', 'Activo', 'Expulsado', 'Retirado', 'Egresado']
 const JORNADAS: JornadaInteres[] = ['Diurna Presencial', 'Nocturna Presencial', 'Nocturna Virtual']
-const INTERESES: Interes[] = ['Interesado', 'No interesado', 'Indeciso', 'Propuesto']
+const INTERESES: Interes[] = ['Interesado', 'No interesado', 'Indeciso', 'Pospuesto']
 const PRIORIDADES: Prioridad[] = ['Baja', 'Media', 'Alta', 'VIP']
 
 export const TRAZABILIDAD_COLOR: Record<string, { bg: string; color: string }> = {
@@ -37,7 +39,7 @@ export const INTERES_COLOR: Record<string, { bg: string; color: string }> = {
   'Interesado':    { bg: 'rgba(16,185,129,0.15)', color: '#6ee7b7' },
   'No interesado': { bg: 'rgba(239,68,68,0.15)',  color: '#fca5a5' },
   'Indeciso':      { bg: 'rgba(245,158,11,0.15)', color: '#fbbf24' },
-  'Propuesto':     { bg: 'rgba(168,85,247,0.15)', color: '#d8b4fe' },
+  'Pospuesto':     { bg: 'rgba(168,85,247,0.15)', color: '#d8b4fe' },
 }
 
 export const PRIORIDAD_COLOR: Record<string, { bg: string; color: string }> = {
@@ -93,6 +95,9 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
   const [obsLoading, setObsLoading] = useState(false)
   const [obsError, setObsError] = useState<string | null>(null)
   const [mostrarHistorial, setMostrarHistorial] = useState(false)
+  const [editandoItem, setEditandoItem] = useState<{ id: number; texto: string } | null>(null)
+  const [editSavingChat, setEditSavingChat] = useState(false)
+  const [confirmEliminar, setConfirmEliminar] = useState<number | null>(null)
 
   function buildChat(obs: Observacion[], mens: MensajeAliado[]): ChatItem[] {
     const items: ChatItem[] = [
@@ -141,6 +146,29 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
     }
   }
 
+  function dentroDeVentana(created_at: string): boolean {
+    return (Date.now() - new Date(created_at).getTime()) / 60000 <= 10
+  }
+
+  async function guardarEdicion() {
+    if (!editandoItem || !editandoItem.texto.trim()) return
+    setEditSavingChat(true)
+    const { error } = await editarObservacion(editandoItem.id, editandoItem.texto.trim())
+    if (!error) {
+      setChatItems(prev => prev.map(i => i.id === editandoItem.id && i.tipo === 'comercial' ? { ...i, texto: editandoItem.texto.trim() } : i))
+      setEditandoItem(null)
+    }
+    setEditSavingChat(false)
+  }
+
+  async function confirmarEliminar(id: number) {
+    const { error } = await eliminarObservacion(id)
+    if (!error) {
+      setChatItems(prev => prev.filter(i => !(i.id === id && i.tipo === 'comercial')))
+    }
+    setConfirmEliminar(null)
+  }
+
   function formatFechaChat(iso: string): string {
     const fecha = new Date(iso)
     const hoy = new Date()
@@ -157,7 +185,7 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
     return `${fecha.getDate()} ${meses[fecha.getMonth()]} · ${hora}`
   }
 
-  // Suscripción en tiempo real: mensajes nuevos del aliado mientras el panel está abierto
+  // Suscripción en tiempo real: mensajes del aliado (insert, update, delete)
   useEffect(() => {
     if (!panelObs) return
     const referidoId = panelObs.referido_id
@@ -167,6 +195,18 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
         (payload) => {
           const m = payload.new as { id: number; texto: string; created_at: string }
           setChatItems(prev => [...prev, { tipo: 'aliado', id: m.id, texto: m.texto, created_at: m.created_at }])
+        }
+      )
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'mensajes_aliado', filter: `referido_id=eq.${referidoId}` },
+        (payload) => {
+          const m = payload.new as { id: number; texto: string; created_at: string }
+          setChatItems(prev => prev.map(i => i.id === m.id && i.tipo === 'aliado' ? { ...i, texto: m.texto } : i))
+        }
+      )
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'mensajes_aliado', filter: `referido_id=eq.${referidoId}` },
+        (payload) => {
+          const id = (payload.old as { id: number }).id
+          setChatItems(prev => prev.filter(i => !(i.id === id && i.tipo === 'aliado')))
         }
       )
       .subscribe()
@@ -413,11 +453,34 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
 
                   {chatItems.map(item => (
                     item.tipo === 'comercial' ? (
-                      <div key={`c-${item.id}`} style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <div key={`c-${item.id}`} style={{ display: 'flex', justifyContent: 'flex-end', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
                         <div style={{ maxWidth: '80%', background: 'rgba(99,102,241,0.18)', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '14px 14px 2px 14px', padding: '10px 14px' }}>
-                          <p style={{ margin: '0 0 5px', fontSize: '14px', color: '#e5e7eb', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{item.texto}</p>
+                          {editandoItem?.id === item.id ? (
+                            <>
+                              <textarea
+                                value={editandoItem.texto}
+                                onChange={e => setEditandoItem({ id: item.id, texto: e.target.value })}
+                                rows={2}
+                                style={{ width: '100%', background: '#0d0e14', border: '1px solid rgba(99,102,241,0.4)', borderRadius: '6px', padding: '6px 8px', fontSize: '14px', color: '#f3f4f6', outline: 'none', resize: 'none', fontFamily: 'inherit', boxSizing: 'border-box' }}
+                              />
+                              <div style={{ display: 'flex', gap: '6px', marginTop: '6px', justifyContent: 'flex-end' }}>
+                                <button onClick={() => setEditandoItem(null)} style={{ background: 'none', border: '1px solid #2e3040', borderRadius: '6px', color: '#9ca3af', fontSize: '11px', padding: '3px 10px', cursor: 'pointer' }}>Cancelar</button>
+                                <button onClick={guardarEdicion} disabled={editSavingChat} style={{ background: 'rgba(99,102,241,0.3)', border: 'none', borderRadius: '6px', color: '#c4b5fd', fontSize: '11px', padding: '3px 10px', cursor: 'pointer', fontWeight: 600 }}>
+                                  {editSavingChat ? '...' : 'Guardar'}
+                                </button>
+                              </div>
+                            </>
+                          ) : (
+                            <p style={{ margin: '0 0 5px', fontSize: '14px', color: '#e5e7eb', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{item.texto}</p>
+                          )}
                           <span style={{ fontSize: '10px', color: '#818cf8', display: 'block', textAlign: 'right' }}>Tú · {formatFechaChat(item.created_at)}</span>
                         </div>
+                        {dentroDeVentana(item.created_at) && editandoItem?.id !== item.id && (
+                          <div style={{ display: 'flex', gap: '4px' }}>
+                            <button onClick={() => setEditandoItem({ id: item.id, texto: item.texto })} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '11px', cursor: 'pointer', padding: '0 4px' }}>Editar</button>
+                            <button onClick={() => setConfirmEliminar(item.id)} style={{ background: 'none', border: 'none', color: '#f87171', fontSize: '11px', cursor: 'pointer', padding: '0 4px' }}>Eliminar</button>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div key={`a-${item.id}`} style={{ display: 'flex', justifyContent: 'flex-start' }}>
@@ -454,6 +517,20 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
                   {obsSaving ? '...' : 'Enviar'}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal confirmación eliminar mensaje */}
+      {confirmEliminar !== null && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 70, padding: '20px' }}>
+          <div style={{ background: '#111218', border: '1px solid #2e3040', borderRadius: '14px', padding: '28px', width: '100%', maxWidth: '360px' }}>
+            <h3 style={{ color: '#f3f4f6', fontSize: '16px', fontWeight: 600, margin: '0 0 8px' }}>Eliminar mensaje</h3>
+            <p style={{ color: '#9ca3af', fontSize: '14px', margin: '0 0 24px', lineHeight: 1.5 }}>¿Seguro que quieres eliminar este mensaje? Esta acción no se puede deshacer.</p>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button onClick={() => setConfirmEliminar(null)} style={{ flex: 1, padding: '10px', background: 'none', border: '1px solid #2e3040', borderRadius: '8px', color: '#9ca3af', fontSize: '14px', cursor: 'pointer' }}>Cancelar</button>
+              <button onClick={() => confirmarEliminar(confirmEliminar)} style={{ flex: 1, padding: '10px', background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.4)', borderRadius: '8px', color: '#f87171', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}>Eliminar</button>
             </div>
           </div>
         </div>

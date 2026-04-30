@@ -3,7 +3,7 @@ import type { ApiResponse } from '../types'
 
 export type Trazabilidad = 'En proceso' | 'Agendado' | 'Sandbox' | 'Activo' | 'Expulsado' | 'Retirado' | 'Egresado'
 export type JornadaInteres = 'Diurna Presencial' | 'Nocturna Presencial' | 'Nocturna Virtual'
-export type Interes = 'Interesado' | 'No interesado' | 'Indeciso' | 'Propuesto'
+export type Interes = 'Interesado' | 'No interesado' | 'Indeciso' | 'Pospuesto'
 export type Prioridad = 'Baja' | 'Media' | 'Alta' | 'VIP'
 
 export interface ComercialPerfil {
@@ -244,6 +244,22 @@ export async function listarObservaciones(referidoId: number): Promise<ApiRespon
     .eq('referido_id', referidoId)
     .order('created_at', { ascending: false })
   return { data: data ?? null, error: error?.message ?? null }
+}
+
+export async function editarObservacion(id: number, texto: string): Promise<ApiResponse<null>> {
+  const { error } = await supabase
+    .from('observaciones_comercial')
+    .update({ texto })
+    .eq('id', id)
+  return { data: null, error: error?.message ?? null }
+}
+
+export async function eliminarObservacion(id: number): Promise<ApiResponse<null>> {
+  const { error } = await supabase
+    .from('observaciones_comercial')
+    .delete()
+    .eq('id', id)
+  return { data: null, error: error?.message ?? null }
 }
 
 export async function registrarTrazabilidad(
