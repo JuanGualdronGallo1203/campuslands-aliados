@@ -239,6 +239,22 @@ export async function listarMensajesAliado(referidoId: number): Promise<ApiRespo
   return { data: data ?? null, error: error?.message ?? null }
 }
 
+export async function editarMensajeAliado(id: number, texto: string): Promise<ApiResponse<null>> {
+  const { error } = await supabase
+    .from('mensajes_aliado')
+    .update({ texto })
+    .eq('id', id)
+  return { data: null, error: error?.message ?? null }
+}
+
+export async function eliminarMensajeAliado(id: number): Promise<ApiResponse<null>> {
+  const { error } = await supabase
+    .from('mensajes_aliado')
+    .delete()
+    .eq('id', id)
+  return { data: null, error: error?.message ?? null }
+}
+
 export async function eliminarReferido(id: number): Promise<ApiResponse<null>> {
   const { error: leadsError } = await supabase
     .from('leads')

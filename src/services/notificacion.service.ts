@@ -41,3 +41,11 @@ export async function marcarTodasLeidas(
     .eq('leida', false)
   return { data: null, error: error?.message ?? null }
 }
+
+export async function marcarUnaLeida(id: number): Promise<ApiResponse<null>> {
+  const { error } = await supabase
+    .from('notificacion')
+    .update({ leida: true })
+    .eq('id', id)
+  return { data: null, error: error?.message ?? null }
+}
