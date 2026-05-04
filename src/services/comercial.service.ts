@@ -208,10 +208,12 @@ export async function toggleSeguimientoLead(referidoId: number, seguimiento: boo
   return { data: null, error: error?.message ?? null }
 }
 
-export async function toggleContactadoLead(referidoId: number, contactado: boolean): Promise<ApiResponse<null>> {
+export async function toggleContactadoLead(referidoId: number, contactado: boolean, trazabilidad?: Trazabilidad): Promise<ApiResponse<null>> {
+  const updateData: Record<string, unknown> = { contactado }
+  if (trazabilidad !== undefined) updateData.trazabilidad = trazabilidad
   const { error } = await supabase
     .from('referido')
-    .update({ contactado })
+    .update(updateData)
     .eq('id', referidoId)
   return { data: null, error: error?.message ?? null }
 }
