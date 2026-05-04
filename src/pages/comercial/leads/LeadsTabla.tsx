@@ -98,6 +98,27 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
   const [editandoItem, setEditandoItem] = useState<{ id: number; texto: string } | null>(null)
   const [editSavingChat, setEditSavingChat] = useState(false)
   const [confirmEliminar, setConfirmEliminar] = useState<number | null>(null)
+  const [editingInline, setEditingInline] = useState<{ leadId: number; field: 'interes' | 'trazabilidad' | 'prioridad' } | null>(null)
+  const [inlineSaving, setInlineSaving] = useState(false)
+
+  async function handleInlineEdit(lead: LeadComercial, field: 'interes' | 'trazabilidad' | 'prioridad', value: string) {
+    if ((lead[field] ?? '') === value) { setEditingInline(null); return }
+    setInlineSaving(true)
+    await onEditar(lead.referido_id, {
+      nombre: lead.nombre,
+      apellido: lead.apellido ?? '',
+      telefono: lead.telefono ?? '',
+      edad: lead.edad,
+      interes: lead.interes,
+      trazabilidad: lead.trazabilidad,
+      jornada_interes: lead.jornada_interes,
+      seguimiento: lead.seguimiento,
+      prioridad: lead.prioridad,
+      [field]: value || undefined,
+    })
+    setEditingInline(null)
+    setInlineSaving(false)
+  }
 
   function buildChat(obs: Observacion[], mens: MensajeAliado[]): ChatItem[] {
     const items: ChatItem[] = [
@@ -244,7 +265,7 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '1100px' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              {['Nombre', 'Teléfono', 'Edad', 'Prioridad', 'Interés', 'Trazabilidad', 'Jornada', 'Aliado', 'Fecha registro', 'Fecha contactado', 'Seguimiento', 'Contactado', 'Comentario aliado', 'Chat', ''].map(h => (
+              {['Fecha registro', 'Nombre', 'Teléfono', 'Edad', 'Prioridad', 'Interés', 'Trazabilidad', 'Jornada', 'Aliado', 'Fecha contactado', 'Seguimiento', 'Contactado', 'Comentario aliado', 'Chat', ''].map(h => (
                 <th key={h} style={thStyle}>{h}</th>
               ))}
             </tr>
@@ -254,31 +275,66 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
               const trazColor = l.trazabilidad ? TRAZABILIDAD_COLOR[l.trazabilidad] : null
               return (
                 <tr key={l.lead_id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', transition: 'background 0.2s', backgroundColor: 'transparent' }} onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.015)'} onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>
+                  <td data-label="Fecha registro" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                    {l.fecha_registro
+                      ? new Date(l.fecha_registro).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })
+                      : <span style={{ color: '#4b5163' }}>—</span>}
+                  </td>
                   <td data-label="Nombre" style={{ ...tdStyle, color: '#f3f4f6', fontWeight: 500, whiteSpace: 'nowrap' }}>{nombreCompleto(l)}</td>
                   <td data-label="Teléfono" style={{ ...tdStyle, color: '#9ca3af', whiteSpace: 'nowrap' }}>{l.telefono ?? '—'}</td>
                   <td data-label="Edad" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
                     {l.edad != null ? `${l.edad} años` : '—'}
                   </td>
                   <td data-label="Prioridad" style={tdStyle}>
-                    {l.prioridad ? (
-                      <span style={{ padding: '3px 9px', borderRadius: '20px', fontSize: '12px', fontWeight: 600, background: PRIORIDAD_COLOR[l.prioridad]?.bg, color: PRIORIDAD_COLOR[l.prioridad]?.color, whiteSpace: 'nowrap' }}>
-                        {l.prioridad}
+                    {editingInline?.leadId === l.lead_id && editingInline.field === 'prioridad' ? (
+                      <select autoFocus disabled={inlineSaving} defaultValue={l.prioridad ?? ''}
+                        onChange={e => handleInlineEdit(l, 'prioridad', e.target.value)}
+                        onBlur={() => { if (!inlineSaving) setEditingInline(null) }}
+                        style={{ background: '#1a1c25', border: '1px solid #4b5163', borderRadius: '8px', padding: '4px 8px', fontSize: '12px', color: '#f3f4f6', outline: 'none', cursor: 'pointer' }}>
+                        <option value="">—</option>
+                        {PRIORIDADES.map(p => <option key={p} value={p}>{p}</option>)}
+                      </select>
+                    ) : (
+                      <span onClick={() => setEditingInline({ leadId: l.lead_id, field: 'prioridad' })}
+                        title="Click para editar"
+                        style={{ padding: '3px 9px', borderRadius: '20px', fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', display: 'inline-block', ...(l.prioridad ? { background: PRIORIDAD_COLOR[l.prioridad]?.bg, color: PRIORIDAD_COLOR[l.prioridad]?.color } : { color: '#4b5163' }) }}>
+                        {l.prioridad ?? '—'}
                       </span>
-                    ) : <span style={{ color: '#4b5163' }}>—</span>}
+                    )}
                   </td>
                   <td data-label="Interés" style={{ ...tdStyle, fontSize: '13px' }}>
-                    {l.interes ? (
-                      <span style={{ padding: '3px 9px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, background: INTERES_COLOR[l.interes]?.bg, color: INTERES_COLOR[l.interes]?.color, whiteSpace: 'nowrap' }}>
-                        {l.interes}
+                    {editingInline?.leadId === l.lead_id && editingInline.field === 'interes' ? (
+                      <select autoFocus disabled={inlineSaving} defaultValue={l.interes ?? ''}
+                        onChange={e => handleInlineEdit(l, 'interes', e.target.value)}
+                        onBlur={() => { if (!inlineSaving) setEditingInline(null) }}
+                        style={{ background: '#1a1c25', border: '1px solid #4b5163', borderRadius: '8px', padding: '4px 8px', fontSize: '12px', color: '#f3f4f6', outline: 'none', cursor: 'pointer' }}>
+                        <option value="">—</option>
+                        {INTERESES.map(i => <option key={i} value={i}>{i}</option>)}
+                      </select>
+                    ) : (
+                      <span onClick={() => setEditingInline({ leadId: l.lead_id, field: 'interes' })}
+                        title="Click para editar"
+                        style={{ padding: '3px 9px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, whiteSpace: 'nowrap', cursor: 'pointer', display: 'inline-block', ...(l.interes ? { background: INTERES_COLOR[l.interes]?.bg, color: INTERES_COLOR[l.interes]?.color } : { color: '#4b5163' }) }}>
+                        {l.interes ?? '—'}
                       </span>
-                    ) : <span style={{ color: '#4b5163' }}>—</span>}
+                    )}
                   </td>
                   <td data-label="Trazabilidad" style={tdStyle}>
-                    {trazColor ? (
-                      <span style={{ padding: '3px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, background: trazColor.bg, color: trazColor.color, whiteSpace: 'nowrap' }}>
-                        {l.trazabilidad}
+                    {editingInline?.leadId === l.lead_id && editingInline.field === 'trazabilidad' ? (
+                      <select autoFocus disabled={inlineSaving} defaultValue={l.trazabilidad ?? ''}
+                        onChange={e => handleInlineEdit(l, 'trazabilidad', e.target.value)}
+                        onBlur={() => { if (!inlineSaving) setEditingInline(null) }}
+                        style={{ background: '#1a1c25', border: '1px solid #4b5163', borderRadius: '8px', padding: '4px 8px', fontSize: '12px', color: '#f3f4f6', outline: 'none', cursor: 'pointer' }}>
+                        <option value="">—</option>
+                        {TRAZABILIDAD.map(t => <option key={t} value={t}>{t}</option>)}
+                      </select>
+                    ) : (
+                      <span onClick={() => setEditingInline({ leadId: l.lead_id, field: 'trazabilidad' })}
+                        title="Click para editar"
+                        style={{ padding: '3px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, whiteSpace: 'nowrap', cursor: 'pointer', display: 'inline-block', ...(trazColor ? { background: trazColor.bg, color: trazColor.color } : { color: '#4b5163' }) }}>
+                        {l.trazabilidad ?? '—'}
                       </span>
-                    ) : <span style={{ color: '#4b5163' }}>—</span>}
+                    )}
                   </td>
                   <td data-label="Jornada" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>{l.jornada_interes ?? '—'}</td>
                   <td data-label="Aliado" style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
@@ -287,11 +343,6 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
                         {l.nombre_aliado}
                       </span>
                     ) : <span style={{ color: '#4b5163' }}>—</span>}
-                  </td>
-                  <td data-label="Fecha registro" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
-                    {l.fecha_registro
-                      ? new Date(l.fecha_registro).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })
-                      : <span style={{ color: '#4b5163' }}>—</span>}
                   </td>
                   <td data-label="Fecha contactado" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
                     {l.fecha_contactado
