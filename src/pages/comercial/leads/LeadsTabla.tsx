@@ -295,11 +295,11 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
                         {PRIORIDADES.map(p => <option key={p} value={p}>{p}</option>)}
                       </select>
                     ) : (
-                      <span onClick={() => setEditingInline({ leadId: l.lead_id, field: 'prioridad' })}
-                        title="Click para editar"
-                        style={{ padding: '3px 9px', borderRadius: '20px', fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', display: 'inline-block', ...(l.prioridad ? { background: PRIORIDAD_COLOR[l.prioridad]?.bg, color: PRIORIDAD_COLOR[l.prioridad]?.color } : { color: '#4b5163' }) }}>
-                        {l.prioridad ?? '—'}
-                      </span>
+                      <button onClick={() => setEditingInline({ leadId: l.lead_id, field: 'prioridad' })}
+                        title="Click para cambiar prioridad"
+                        style={{ padding: '4px 10px', borderRadius: '20px', border: l.prioridad ? '1px dashed rgba(255,255,255,0.2)' : '1px dashed #4b5163', fontSize: '12px', fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', ...(l.prioridad ? { background: PRIORIDAD_COLOR[l.prioridad]?.bg, color: PRIORIDAD_COLOR[l.prioridad]?.color } : { background: 'transparent', color: '#4b5163' }) }}>
+                        {l.prioridad ?? '—'} <span style={{ fontSize: '10px', opacity: 0.7 }}>▾</span>
+                      </button>
                     )}
                   </td>
                   <td data-label="Interés" style={{ ...tdStyle, fontSize: '13px' }}>
@@ -312,11 +312,11 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
                         {INTERESES.map(i => <option key={i} value={i}>{i}</option>)}
                       </select>
                     ) : (
-                      <span onClick={() => setEditingInline({ leadId: l.lead_id, field: 'interes' })}
-                        title="Click para editar"
-                        style={{ padding: '3px 9px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, whiteSpace: 'nowrap', cursor: 'pointer', display: 'inline-block', ...(l.interes ? { background: INTERES_COLOR[l.interes]?.bg, color: INTERES_COLOR[l.interes]?.color } : { color: '#4b5163' }) }}>
-                        {l.interes ?? '—'}
-                      </span>
+                      <button onClick={() => setEditingInline({ leadId: l.lead_id, field: 'interes' })}
+                        title="Click para cambiar interés"
+                        style={{ padding: '4px 10px', borderRadius: '20px', border: l.interes ? '1px dashed rgba(255,255,255,0.2)' : '1px dashed #4b5163', fontSize: '12px', fontWeight: 500, whiteSpace: 'nowrap', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', ...(l.interes ? { background: INTERES_COLOR[l.interes]?.bg, color: INTERES_COLOR[l.interes]?.color } : { background: 'transparent', color: '#4b5163' }) }}>
+                        {l.interes ?? '—'} <span style={{ fontSize: '10px', opacity: 0.7 }}>▾</span>
+                      </button>
                     )}
                   </td>
                   <td data-label="Trazabilidad" style={tdStyle}>
@@ -329,11 +329,11 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
                         {TRAZABILIDAD.map(t => <option key={t} value={t}>{t}</option>)}
                       </select>
                     ) : (
-                      <span onClick={() => setEditingInline({ leadId: l.lead_id, field: 'trazabilidad' })}
-                        title="Click para editar"
-                        style={{ padding: '3px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 500, whiteSpace: 'nowrap', cursor: 'pointer', display: 'inline-block', ...(trazColor ? { background: trazColor.bg, color: trazColor.color } : { color: '#4b5163' }) }}>
-                        {l.trazabilidad ?? '—'}
-                      </span>
+                      <button onClick={() => setEditingInline({ leadId: l.lead_id, field: 'trazabilidad' })}
+                        title="Click para cambiar trazabilidad"
+                        style={{ padding: '4px 10px', borderRadius: '20px', border: trazColor ? '1px dashed rgba(255,255,255,0.2)' : '1px dashed #4b5163', fontSize: '12px', fontWeight: 500, whiteSpace: 'nowrap', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', ...(trazColor ? { background: trazColor.bg, color: trazColor.color } : { background: 'transparent', color: '#4b5163' }) }}>
+                        {l.trazabilidad ?? '—'} <span style={{ fontSize: '10px', opacity: 0.7 }}>▾</span>
+                      </button>
                     )}
                   </td>
                   <td data-label="Jornada" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>{l.jornada_interes ?? '—'}</td>
