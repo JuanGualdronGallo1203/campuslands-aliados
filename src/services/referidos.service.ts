@@ -156,11 +156,14 @@ export async function crearReferido(
 
 export async function toggleContactado(
   id: number,
-  contactado: boolean
+  contactado: boolean,
+  trazabilidad?: string
 ): Promise<ApiResponse<null>> {
+  const updateData: Record<string, unknown> = { contactado }
+  if (trazabilidad !== undefined) updateData.trazabilidad = trazabilidad
   const { error } = await supabase
     .from('referido')
-    .update({ contactado })
+    .update(updateData)
     .eq('id', id)
   return { data: null, error: error?.message ?? null }
 }
