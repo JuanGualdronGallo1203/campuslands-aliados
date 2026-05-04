@@ -12,6 +12,7 @@ import {
   type LeadComercial,
   type LeadFormData,
   type Observacion,
+  type Trazabilidad,
 } from '../../../services/comercial.service'
 
 export function useLeads() {
@@ -59,9 +60,13 @@ export function useLeads() {
 
   async function toggleContactado(lead: LeadComercial) {
     const nuevo = !lead.contactado
-    await toggleContactadoLead(lead.referido_id, nuevo)
+    const nuevaTrazabilidad: Trazabilidad | undefined = nuevo && !lead.trazabilidad ? 'En proceso' : undefined
+    await toggleContactadoLead(lead.referido_id, nuevo, nuevaTrazabilidad)
+    if (nuevaTrazabilidad && comercialId) {
+      await registrarTrazabilidad(lead.referido_id, comercialId, nuevaTrazabilidad)
+    }
     setLeads(prev => prev.map(l =>
-      l.lead_id === lead.lead_id ? { ...l, contactado: nuevo } : l
+      l.lead_id === lead.lead_id ? { ...l, contactado: nuevo, ...(nuevaTrazabilidad ? { trazabilidad: nuevaTrazabilidad } : {}) } : l
     ))
   }
 

@@ -215,9 +215,10 @@ export default function ReferidosAdminList() {
 
   async function handleToggleContactado(r: Referido) {
     const nuevoValor = !r.contactado
-    const { error } = await toggleContactado(r.id, nuevoValor)
+    const nuevaTrazabilidad = nuevoValor && !r.trazabilidad ? 'En proceso' : undefined
+    const { error } = await toggleContactado(r.id, nuevoValor, nuevaTrazabilidad)
     if (error) { setError(error); return }
-    setReferidos(prev => prev.map(x => x.id === r.id ? { ...x, contactado: nuevoValor } : x))
+    setReferidos(prev => prev.map(x => x.id === r.id ? { ...x, contactado: nuevoValor, ...(nuevaTrazabilidad ? { trazabilidad: nuevaTrazabilidad } : {}) } : x))
   }
 
   function handleSearch(value: string) { setSearch(value); setPage(0) }
