@@ -73,6 +73,8 @@ export interface LeadComercial {
   prioridad?: Prioridad
   fecha_registro?: string
   fecha_contactado?: string
+  fecha_pospuesto?: string
+  fecha_visita?: string
 }
 
 export interface LeadFormData {
@@ -85,6 +87,8 @@ export interface LeadFormData {
   jornada_interes?: JornadaInteres
   seguimiento: boolean
   prioridad?: Prioridad
+  fecha_pospuesto?: string | null
+  fecha_visita?: string | null
 }
 
 export async function getComercialPerfil(authUserId: string): Promise<ApiResponse<ComercialPerfil>> {
@@ -105,7 +109,8 @@ export async function listarLeadsComercial(comercialId: number): Promise<ApiResp
       referido (
         id, nombre, segundo_nombre, apellido, segund_apellido,
         telefono, edad, interes, trazabilidad,
-        jornada_interes, seguimiento, codigo_aliado, comentarios, contactado, prioridad, fecha_registro, fecha_contactado
+        jornada_interes, seguimiento, codigo_aliado, comentarios, contactado, prioridad, fecha_registro, fecha_contactado,
+        fecha_pospuesto, fecha_visita
       )
     `)
     .eq('comercial_id', comercialId)
@@ -133,6 +138,8 @@ export async function listarLeadsComercial(comercialId: number): Promise<ApiResp
     comentarios: row.referido.comentarios,
     fecha_registro: row.referido.fecha_registro,
     fecha_contactado: row.referido.fecha_contactado,
+    fecha_pospuesto: row.referido.fecha_pospuesto,
+    fecha_visita: row.referido.fecha_visita,
   }))
 
   // Obtener nombres de aliados por codigo_aliado
@@ -194,6 +201,8 @@ export async function actualizarLead(
       jornada_interes: datos.jornada_interes || null,
       seguimiento: datos.seguimiento,
       prioridad: datos.prioridad || null,
+      fecha_pospuesto: datos.fecha_pospuesto !== undefined ? datos.fecha_pospuesto : undefined,
+      fecha_visita: datos.fecha_visita !== undefined ? datos.fecha_visita : undefined,
     })
     .eq('id', referidoId)
 

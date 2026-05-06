@@ -20,6 +20,8 @@ export interface Referido {
   nombre_aliado?: string
   telefono?: string
   nombre_comercial?: string
+  fecha_pospuesto?: string
+  fecha_visita?: string
 }
 
 export interface ReferidoFormData {
@@ -34,6 +36,8 @@ export interface ReferidoFormData {
   jornada_interes?: string
   prioridad?: string
   comentarios?: string
+  fecha_pospuesto?: string | null
+  fecha_visita?: string | null
 }
 
 export interface ReferidosPage {
@@ -207,6 +211,8 @@ export async function actualizarReferido(
       jornada_interes: datos.jornada_interes || null,
       prioridad: datos.prioridad || null,
       comentarios: datos.comentarios || null,
+      fecha_pospuesto: datos.fecha_pospuesto !== undefined ? datos.fecha_pospuesto : undefined,
+      fecha_visita: datos.fecha_visita !== undefined ? datos.fecha_visita : undefined,
     })
     .eq('id', id)
   return { data: null, error: error?.message ?? null }
@@ -286,7 +292,7 @@ export async function listarReferidosAdmin(
     .from('referido')
     .select(
       `id, nombre, segundo_nombre, apellido, segund_apellido, edad, telefono, interes, jornada_interes,
-       prioridad, contactado, codigo_aliado, fecha_registro, comentarios,
+       prioridad, contactado, codigo_aliado, fecha_registro, comentarios, fecha_pospuesto, fecha_visita,
        aliado!referido_codigo_aliado_fkey(nombre, apellido)`,
       { count: 'exact' }
     )

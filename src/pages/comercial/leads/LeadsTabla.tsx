@@ -100,9 +100,21 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
   const [confirmEliminar, setConfirmEliminar] = useState<number | null>(null)
   const [editingInline, setEditingInline] = useState<{ leadId: number; field: 'interes' | 'trazabilidad' | 'prioridad' } | null>(null)
   const [inlineSaving, setInlineSaving] = useState(false)
+  const [agendaModal, setAgendaModal] = useState<{ lead: LeadComercial; fechaPospuesto: string; fechaVisita: string } | null>(null)
+  const [agendaSaving, setAgendaSaving] = useState(false)
 
   async function handleInlineEdit(lead: LeadComercial, field: 'interes' | 'trazabilidad' | 'prioridad', value: string) {
     if ((lead[field] ?? '') === value) { setEditingInline(null); return }
+    // Si seleccionan 'Pospuesto', abrir modal de agenda antes de guardar
+    if (field === 'interes' && value === 'Pospuesto') {
+      setEditingInline(null)
+      setAgendaModal({
+        lead,
+        fechaPospuesto: lead.fecha_pospuesto ? lead.fecha_pospuesto.slice(0, 10) : '',
+        fechaVisita: lead.fecha_visita ? lead.fecha_visita.slice(0, 16) : '',
+      })
+      return
+    }
     setInlineSaving(true)
     await onEditar(lead.referido_id, {
       nombre: lead.nombre,
@@ -118,6 +130,28 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
     })
     setEditingInline(null)
     setInlineSaving(false)
+  }
+
+  async function guardarAgenda() {
+    if (!agendaModal) return
+    if (!agendaModal.fechaPospuesto) return
+    setAgendaSaving(true)
+    const { lead } = agendaModal
+    await onEditar(lead.referido_id, {
+      nombre: lead.nombre,
+      apellido: lead.apellido ?? '',
+      telefono: lead.telefono ?? '',
+      edad: lead.edad,
+      interes: 'Pospuesto',
+      trazabilidad: lead.trazabilidad,
+      jornada_interes: lead.jornada_interes,
+      seguimiento: lead.seguimiento,
+      prioridad: lead.prioridad,
+      fecha_pospuesto: agendaModal.fechaPospuesto ? new Date(agendaModal.fechaPospuesto).toISOString() : null,
+      fecha_visita: agendaModal.fechaVisita ? new Date(agendaModal.fechaVisita).toISOString() : null,
+    })
+    setAgendaSaving(false)
+    setAgendaModal(null)
   }
 
   function buildChat(obs: Observacion[], mens: MensajeAliado[]): ChatItem[] {
@@ -242,6 +276,8 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
       interes: lead.interes, trazabilidad: lead.trazabilidad,
       jornada_interes: lead.jornada_interes, seguimiento: lead.seguimiento,
       prioridad: lead.prioridad,
+      fecha_pospuesto: lead.fecha_pospuesto ?? null,
+      fecha_visita: lead.fecha_visita ?? null,
     })
     setEditError(null)
   }
@@ -265,7 +301,7 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '1100px' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              {['Fecha registro', 'Nombre', 'Teléfono', 'Edad', 'Prioridad', 'Interés', 'Trazabilidad', 'Jornada', 'Aliado', 'Fecha contactado', 'Seguimiento', 'Contactado', 'Comentario aliado', 'Chat', ''].map(h => (
+              {['Fecha registro', 'Nombre', 'Teléfono', 'Edad', 'Prioridad', 'Interés', 'Trazabilidad', 'Fecha visita', 'Jornada', 'Aliado', 'Seguimiento', 'Contactado', 'Fecha contactado', 'Comentario aliado', 'Chat', ''].map(h => (
                 <th key={h} style={thStyle}>{h}</th>
               ))}
             </tr>
@@ -336,6 +372,28 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
                       </button>
                     )}
                   </td>
+                  {/* Fecha visita — entre Trazabilidad y Jornada */}
+                  <td data-label="Fecha visita" style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                    {l.fecha_visita ? (
+                      <span style={{ display: 'inline-flex', flexDirection: 'column', gap: '1px' }}>
+                        <span style={{ fontSize: '12px', color: '#c4b5fd', fontWeight: 500 }}>
+                          📅 {new Date(l.fecha_visita).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}
+                        </span>
+                        <span style={{ fontSize: '11px', color: '#7c6fa0' }}>
+                          {new Date(l.fecha_visita).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      </span>
+                    ) : l.interes === 'Pospuesto' ? (
+                      <button
+                        onClick={() => setAgendaModal({ lead: l, fechaPospuesto: l.fecha_pospuesto ? l.fecha_pospuesto.slice(0, 10) : '', fechaVisita: '' })}
+                        title="Agendar visita"
+                        style={{ padding: '3px 10px', borderRadius: '20px', border: '1px dashed rgba(168,85,247,0.4)', fontSize: '11px', fontWeight: 500, cursor: 'pointer', background: 'rgba(168,85,247,0.08)', color: '#d8b4fe' }}>
+                        + Agendar visita
+                      </button>
+                    ) : (
+                      <span style={{ color: '#4b5163' }}>—</span>
+                    )}
+                  </td>
                   <td data-label="Jornada" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>{l.jornada_interes ?? '—'}</td>
                   <td data-label="Aliado" style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                     {l.nombre_aliado ? (
@@ -343,11 +401,6 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
                         {l.nombre_aliado}
                       </span>
                     ) : <span style={{ color: '#4b5163' }}>—</span>}
-                  </td>
-                  <td data-label="Fecha contactado" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
-                    {l.fecha_contactado
-                      ? new Date(l.fecha_contactado).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })
-                      : <span style={{ color: '#4b5163' }}>—</span>}
                   </td>
                   <td data-label="Seguimiento" style={tdStyle}>
                     <button onClick={() => setPendingSeguimiento(l)}
@@ -360,6 +413,12 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
                       style={{ padding: '4px 12px', borderRadius: '20px', border: 'none', fontSize: '12px', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', background: l.contactado ? 'rgba(16,185,129,0.15)' : 'rgba(107,114,128,0.15)', color: l.contactado ? '#6ee7b7' : '#9ca3af' }}>
                       {l.contactado ? 'Sí' : 'No'}
                     </button>
+                  </td>
+                  {/* Fecha contactado — ahora entre Contactado y Comentario aliado */}
+                  <td data-label="Fecha contactado" style={{ ...tdStyle, color: '#9ca3af', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                    {l.fecha_contactado
+                      ? new Date(l.fecha_contactado).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })
+                      : <span style={{ color: '#4b5163' }}>—</span>}
                   </td>
                   <td data-label="Comentario aliado" style={{ ...tdStyle, minWidth: '160px' }}>
                     {l.comentarios ? (
@@ -587,6 +646,58 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
         </div>
       )}
 
+      {/* Modal de Agenda — se abre al seleccionar 'Pospuesto' */}
+      {agendaModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 70, padding: '20px' }}>
+          <div style={{ background: '#111218', border: '1px solid #2e3040', borderRadius: '16px', padding: '28px', width: '100%', maxWidth: '420px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
+              <div>
+                <h3 style={{ margin: '0 0 4px', fontSize: '17px', color: '#f3f4f6', fontWeight: 700 }}>📅 Agendar pospuesto</h3>
+                <span style={{ fontSize: '13px', color: '#6b7280' }}>{nombreCompleto(agendaModal.lead)}</span>
+              </div>
+              <button onClick={() => setAgendaModal(null)} style={{ background: 'none', border: 'none', color: '#6b7280', fontSize: '22px', cursor: 'pointer', lineHeight: 1 }}>×</button>
+            </div>
+            <hr style={{ border: 'none', borderTop: '1px solid #1e2030', margin: '16px 0' }} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={labelStyle}>Fecha de pospuesto <span style={{ color: '#f87171' }}>*</span></label>
+                <input
+                  type="date"
+                  value={agendaModal.fechaPospuesto}
+                  min={new Date().toISOString().slice(0, 10)}
+                  onChange={e => setAgendaModal(prev => prev ? { ...prev, fechaPospuesto: e.target.value } : null)}
+                  style={{ ...inputStyle, colorScheme: 'dark' }}
+                />
+                <p style={{ margin: '5px 0 0', fontSize: '12px', color: '#6b7280' }}>Fecha en la que el comercial retomará el contacto.</p>
+              </div>
+              <div>
+                <label style={labelStyle}>Fecha y hora de visita <span style={{ color: '#6b7280', fontWeight: 400 }}>(opcional)</span></label>
+                <input
+                  type="datetime-local"
+                  value={agendaModal.fechaVisita}
+                  min={new Date().toISOString().slice(0, 16)}
+                  onChange={e => setAgendaModal(prev => prev ? { ...prev, fechaVisita: e.target.value } : null)}
+                  style={{ ...inputStyle, colorScheme: 'dark' }}
+                />
+                <p style={{ margin: '5px 0 0', fontSize: '12px', color: '#6b7280' }}>Fecha y hora exacta en la que se realizará la visita al lead.</p>
+              </div>
+            </div>
+            {!agendaModal.fechaPospuesto && (
+              <p style={{ margin: '12px 0 0', fontSize: '12px', color: '#f87171' }}>La fecha de pospuesto es obligatoria para continuar.</p>
+            )}
+            <div style={{ display: 'flex', gap: '10px', marginTop: '24px' }}>
+              <button onClick={() => setAgendaModal(null)} style={{ flex: 1, padding: '11px', background: 'none', border: '1px solid #2e3040', borderRadius: '8px', color: '#9ca3af', fontSize: '14px', cursor: 'pointer' }}>Cancelar</button>
+              <button
+                onClick={guardarAgenda}
+                disabled={agendaSaving || !agendaModal.fechaPospuesto}
+                style={{ flex: 1, padding: '11px', background: agendaSaving || !agendaModal.fechaPospuesto ? '#374151' : 'linear-gradient(135deg, #7c3aed, #6366f1)', border: 'none', borderRadius: '8px', color: '#fff', fontSize: '14px', fontWeight: 600, cursor: agendaSaving || !agendaModal.fechaPospuesto ? 'not-allowed' : 'pointer' }}>
+                {agendaSaving ? 'Guardando...' : '📅 Confirmar agenda'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Panel lateral edición */}
       {editando && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 50, display: 'flex', justifyContent: 'flex-end' }}>
@@ -615,6 +726,30 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
                 <option value="">Seleccionar...</option>{INTERESES.map(i => <option key={i} value={i}>{i}</option>)}
               </select>
             </div>
+            {/* Sección de agenda para Pospuesto en el panel de edición */}
+            {editForm.interes === 'Pospuesto' && (
+              <div style={{ background: 'rgba(168,85,247,0.06)', border: '1px solid rgba(168,85,247,0.2)', borderRadius: '10px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <p style={{ margin: 0, fontSize: '11px', fontWeight: 600, color: '#d8b4fe', textTransform: 'uppercase', letterSpacing: '0.5px' }}>📅 Agenda de pospuesto</p>
+                <div>
+                  <label style={labelStyle}>Fecha de pospuesto <span style={{ color: '#f87171' }}>*</span></label>
+                  <input
+                    type="date"
+                    value={editForm.fecha_pospuesto ? editForm.fecha_pospuesto.slice(0, 10) : ''}
+                    onChange={e => setEditForm(p => ({ ...p, fecha_pospuesto: e.target.value ? new Date(e.target.value).toISOString() : null }))}
+                    style={{ ...inputStyle, colorScheme: 'dark' }}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>Fecha y hora de visita <span style={{ color: '#6b7280', fontWeight: 400 }}>(opcional)</span></label>
+                  <input
+                    type="datetime-local"
+                    value={editForm.fecha_visita ? editForm.fecha_visita.slice(0, 16) : ''}
+                    onChange={e => setEditForm(p => ({ ...p, fecha_visita: e.target.value ? new Date(e.target.value).toISOString() : null }))}
+                    style={{ ...inputStyle, colorScheme: 'dark' }}
+                  />
+                </div>
+              </div>
+            )}
             <div><label style={labelStyle}>Trazabilidad</label>
               <select value={editForm.trazabilidad ?? ''} onChange={e => setEditForm(p => ({ ...p, trazabilidad: (e.target.value || undefined) as Trazabilidad | undefined }))} style={inputStyle}>
                 <option value="">Seleccionar...</option>{TRAZABILIDAD.map(t => <option key={t} value={t}>{t}</option>)}
