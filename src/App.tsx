@@ -31,6 +31,8 @@ import GruposAdminList from './pages/admin/grupos/GruposAdminList'
 import GremioCreate from './pages/admin/gremios/GremioCreate'
 import AliadosList from './pages/aliados/AliadosList'
 import AliadoDetail from './pages/aliados/AliadoDetail'
+import CalendarioAdmin from './pages/admin/calendario/CalendarioAdmin'
+import CalendarioComercial from './pages/comercial/calendario/CalendarioComercial'
 import { ROUTES } from './constants/routes'
 
 function App() {
@@ -57,6 +59,7 @@ function App() {
               <Route path="gremios" element={<GremiosList />} />
               <Route path="gremios/nuevo" element={<GremioCreate />} />
               <Route path="mis-datos" element={<AdminMisDatos />} />
+              <Route path="calendario" element={<CalendarioAdmin />} />
             </Route>
           </Route>
 
@@ -69,6 +72,7 @@ function App() {
               <Route path="leads/no-contactados" element={<ComercialLeads />} />
               <Route path="seguimiento" element={<ComercialSeguimiento />} />
               <Route path="mis-datos" element={<ComercialMisDatos />} />
+              <Route path="calendario" element={<CalendarioComercial />} />
             </Route>
           </Route>
 

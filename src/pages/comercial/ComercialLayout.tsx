@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { getComercialDatos } from '../../services/comercial.service'
 import { ROUTES } from '../../constants/routes'
 import CampanillaNotificaciones from '../../components/ui/CampanillaNotificaciones'
+import { useVisitasNotificaciones } from '../../hooks/useVisitasNotificaciones'
 import '../aliado/AliadoLayout.css'
 
 export default function ComercialLayout() {
@@ -22,6 +23,9 @@ export default function ComercialLayout() {
       if (data) setComercialId(data.id)
     })
   }, [user])
+
+  // Activar notificaciones de visitas
+  useVisitasNotificaciones(comercialId)
 
   async function handleLogout() {
     await signOut()
@@ -118,6 +122,21 @@ export default function ComercialLayout() {
               <circle cx="12" cy="7" r="4"/>
             </svg>
             Mis datos
+          </NavLink>
+
+          {/* ── Calendario ── */}
+          <NavLink
+            to={ROUTES.COMERCIAL_CALENDARIO}
+            className={({ isActive }) => `admin-nav-item${isActive ? ' active' : ''}`}
+            onClick={() => setIsSidebarOpen(false)}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+            Calendario
           </NavLink>
         </nav>
 

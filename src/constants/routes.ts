@@ -32,4 +32,6 @@ export const ROUTES = {
   ALIADOS: '/aliados',
   ALIADO_DETAIL: '/aliados/:id',
   PROFILE: '/perfil',
+  ADMIN_CALENDARIO: '/admin/calendario',
+  COMERCIAL_CALENDARIO: '/comercial/calendario',
 } as const
