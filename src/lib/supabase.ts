@@ -17,12 +17,13 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 // logouts normales iniciados por el usuario desde el AuthContext.
 supabase.auth.onAuthStateChange((event, session) => {
   if (
-    (event === 'TOKEN_REFRESHED' || event === 'SIGNED_OUT') &&
-    session === null
+    event === 'TOKEN_REFRESHED' &&
+    session === null &&
+    navigator.onLine
   ) {
-    // Llimpia cualquier token corrupto del storage local
+    // Solo actuamos en TOKEN_REFRESHED fallido para evitar bucles en logout manual (SIGNED_OUT)
     supabase.auth.signOut({ scope: 'local' }).catch(() => {
-      // Ignorar errores — si ya está signed out, no importa
+      // Ignorar errores
     })
   }
 })

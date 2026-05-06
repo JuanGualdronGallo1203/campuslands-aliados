@@ -93,6 +93,11 @@ export default function ReferidosAdminList() {
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
 
+  const cargarReferidosRef = useRef(cargarReferidos)
+  useEffect(() => {
+    cargarReferidosRef.current = cargarReferidos
+  }, [page, search, filtroInteres, filtroPrioridad, filtroContactado])
+
   function cargarReferidos() {
     setLoading(true)
     const contactadoVal =
@@ -112,11 +117,11 @@ export default function ReferidosAdminList() {
     const channel = supabase
       .channel('referidos-admin-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'referido' }, () => {
-        cargarReferidos()
+        cargarReferidosRef.current()
       })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [page, search, filtroInteres, filtroPrioridad, filtroContactado])
+  }, [])
 
   useEffect(() => {
     if (!showModal) return
