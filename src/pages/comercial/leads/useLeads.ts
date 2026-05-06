@@ -42,11 +42,18 @@ export function useLeads() {
     if (comercialId && editForm.trazabilidad && editForm.trazabilidad !== leadActual?.trazabilidad) {
       await registrarTrazabilidad(referidoId, comercialId, editForm.trazabilidad)
     }
-    setLeads(prev => prev.map(l =>
-      l.referido_id === referidoId
-        ? { ...l, ...editForm, nombre: editForm.nombre ?? l.nombre }
-        : l
-    ))
+    setLeads(prev => prev.map(l => {
+      if (l.referido_id !== referidoId) return l
+      const updated: LeadComercial = {
+        ...l,
+        ...editForm,
+        nombre: editForm.nombre ?? l.nombre,
+        // Convertir null → undefined para compatibilidad con LeadComercial
+        fecha_pospuesto: editForm.fecha_pospuesto === null ? undefined : editForm.fecha_pospuesto ?? l.fecha_pospuesto,
+        fecha_visita: editForm.fecha_visita === null ? undefined : editForm.fecha_visita ?? l.fecha_visita,
+      }
+      return updated
+    }))
     return null
   }
 

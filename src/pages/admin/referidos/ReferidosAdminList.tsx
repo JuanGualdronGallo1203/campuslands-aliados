@@ -55,11 +55,11 @@ const labelStyle: React.CSSProperties = {
 const FORM_INIT: ReferidoFormData = {
   nombre: '', apellido: '', telefono: '', segundo_nombre: '',
   segund_apellido: '', edad: undefined, interes: '', jornada_interes: '',
-  prioridad: '', comentarios: '',
+  prioridad: '', comentarios: '', fecha_pospuesto: null, fecha_visita: null,
 }
 
 const PAGE_SIZE = 50
-const HEADERS = ['Nombre', 'Apellido', 'Código / Nombre Aliado', 'Interés', 'Jornada', 'Teléfono', 'Edad', 'Prioridad', 'Contactado', '']
+const HEADERS = ['Nombre', 'Apellido', 'Código / Nombre Aliado', 'Interés', 'Jornada', 'Teléfono', 'Edad', 'Prioridad', 'Contactado', 'Fecha visita', '']
 
 type ModalMode = 'crear' | 'editar'
 
@@ -93,6 +93,11 @@ export default function ReferidosAdminList() {
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
 
+  const cargarReferidosRef = useRef(cargarReferidos)
+  useEffect(() => {
+    cargarReferidosRef.current = cargarReferidos
+  }, [page, search, filtroInteres, filtroPrioridad, filtroContactado])
+
   function cargarReferidos() {
     setLoading(true)
     const contactadoVal =
@@ -112,11 +117,11 @@ export default function ReferidosAdminList() {
     const channel = supabase
       .channel('referidos-admin-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'referido' }, () => {
-        cargarReferidos()
+        cargarReferidosRef.current()
       })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [page, search, filtroInteres, filtroPrioridad, filtroContactado])
+  }, [])
 
   useEffect(() => {
     if (!showModal) return
@@ -171,6 +176,8 @@ export default function ReferidosAdminList() {
       jornada_interes: r.jornada_interes ?? '',
       prioridad: r.prioridad ?? '',
       comentarios: r.comentarios ?? '',
+      fecha_pospuesto: r.fecha_pospuesto ?? null,
+      fecha_visita: r.fecha_visita ?? null,
     })
     setFormError(null)
     setShowModal(true)
@@ -351,6 +358,29 @@ export default function ReferidosAdminList() {
                           {r.contactado ? 'Sí' : 'No'}
                         </button>
                       </td>
+                      {/* Fecha visita — entre Contactado y acciones */}
+                      <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
+                        {r.fecha_visita ? (
+                          <span style={{ display: 'inline-flex', flexDirection: 'column', gap: '1px' }}>
+                            <span style={{ fontSize: '12px', color: '#c4b5fd', fontWeight: 500 }}>
+                              📅 {new Date(r.fecha_visita).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}
+                            </span>
+                            <span style={{ fontSize: '11px', color: '#7c6fa0' }}>
+                              {new Date(r.fecha_visita).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </span>
+                        ) : r.interes === 'Pospuesto' ? (
+                          <button
+                            onClick={() => abrirEditar(r)}
+                            title="Agendar visita"
+                            style={{ padding: '3px 10px', borderRadius: '20px', border: '1px dashed rgba(168,85,247,0.4)', fontSize: '11px', fontWeight: 500, cursor: 'pointer', background: 'rgba(168,85,247,0.08)', color: '#d8b4fe' }}
+                          >
+                            + Agendar visita
+                          </button>
+                        ) : (
+                          <span style={{ color: '#4b5163' }}>—</span>
+                        )}
+                      </td>
                       <td style={{ padding: '14px 16px' }}>
                         <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                           <button
@@ -519,6 +549,34 @@ export default function ReferidosAdminList() {
                   {INTERESES.map(i => <option key={i} value={i}>{i}</option>)}
                 </select>
               </div>
+              {/* Sección de agenda visible solo cuando interés es Pospuesto */}
+              {form.interes === 'Pospuesto' && (
+                <div style={{ gridColumn: '1 / -1', background: 'rgba(168,85,247,0.06)', border: '1px solid rgba(168,85,247,0.2)', borderRadius: '10px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <p style={{ margin: 0, fontSize: '11px', fontWeight: 600, color: '#d8b4fe', textTransform: 'uppercase', letterSpacing: '0.5px' }}>📅 Agenda de pospuesto</p>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div>
+                      <label style={labelStyle}>Fecha de pospuesto <span style={{ color: '#f87171' }}>*</span></label>
+                      <input
+                        type="date"
+                        value={form.fecha_pospuesto ? form.fecha_pospuesto.slice(0, 10) : ''}
+                        onChange={e => setField('fecha_pospuesto', e.target.value ? new Date(e.target.value).toISOString() : '')}
+                        style={{ ...inputStyle, colorScheme: 'dark' }}
+                      />
+                      <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#6b7280' }}>Fecha para retomar el contacto.</p>
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Fecha y hora de visita <span style={{ color: '#6b7280', fontWeight: 400 }}>(opcional)</span></label>
+                      <input
+                        type="datetime-local"
+                        value={form.fecha_visita ? form.fecha_visita.slice(0, 16) : ''}
+                        onChange={e => setField('fecha_visita', e.target.value ? new Date(e.target.value).toISOString() : '')}
+                        style={{ ...inputStyle, colorScheme: 'dark' }}
+                      />
+                      <p style={{ margin: '4px 0 0', fontSize: '11px', color: '#6b7280' }}>Fecha y hora exacta de la visita.</p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label style={labelStyle}>Jornada de interés</label>
