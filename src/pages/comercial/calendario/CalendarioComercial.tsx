@@ -6,30 +6,51 @@ import { VistaCalendario } from '../../../components/ui/VistaCalendario';
 
 export default function CalendarioComercial() {
   const { user } = useAuth();
+  const [currentDate, setCurrentDate] = useState(new Date());
   const [visitas, setVisitas] = useState<VisitaCalendario[]>([]);
   const [loading, setLoading] = useState(true);
+  const [comercialId, setComercialId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!user?.id) return;
-    const fetchVisitas = async () => {
+    const fetchComercial = async () => {
       const { data: comercial } = await getComercialDatos(user.id);
       if (comercial) {
-        const hoy = new Date();
-        const mes = hoy.getMonth() + 1;
-        const anio = hoy.getFullYear();
-        const { data } = await listarVisitasComercial(comercial.id, mes, anio);
-        if (data) setVisitas(data);
+        setComercialId(comercial.id);
+        fetchVisitas(comercial.id, currentDate);
+      } else {
+        setLoading(false);
       }
-      setLoading(false);
     };
-    fetchVisitas();
+    fetchComercial();
   }, [user]);
 
-  if (loading) return <div style={{ padding: '2rem' }}>Cargando tu calendario...</div>;
+  const fetchVisitas = async (cId: number, date: Date) => {
+    setLoading(true);
+    const mes = date.getMonth() + 1;
+    const anio = date.getFullYear();
+    const { data } = await listarVisitasComercial(cId, mes, anio);
+    if (data) setVisitas(data);
+    setLoading(false);
+  };
+
+  const handleMonthChange = (newDate: Date) => {
+    setCurrentDate(newDate);
+    if (comercialId) {
+      fetchVisitas(comercialId, newDate);
+    }
+  };
+
+  if (loading && visitas.length === 0) return <div style={{ padding: '2rem', color: '#9ca3af' }}>Cargando tu calendario...</div>;
 
   return (
-    <div className="admin-content-area">
-      <VistaCalendario visitas={visitas} title="Mis Visitas Programadas" />
+    <div className="admin-content">
+      <VistaCalendario 
+        visitas={visitas} 
+        title="Mis Visitas Programadas" 
+        currentDate={currentDate}
+        onMonthChange={handleMonthChange}
+      />
     </div>
   );
 }

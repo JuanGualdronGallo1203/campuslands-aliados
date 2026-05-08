@@ -10,6 +10,8 @@ export interface VisitaCalendario {
   prioridad?: string;
   comercial_id?: number;
   comercial_nombre?: string;
+  contactado?: boolean;
+  lead_id?: number;
 }
 
 /**
@@ -20,7 +22,7 @@ export async function listarVisitasAdmin(mes: number, anio: number): Promise<Api
   const end = new Date(anio, mes, 0, 23, 59, 59).toISOString();
   const { data, error } = await supabase
     .from('referido')
-    .select(`id, nombre, apellido, interes, fecha_visita, prioridad, leads(comercial_id, comercial(nombre, apellido))`)
+    .select(`id, nombre, apellido, interes, fecha_visita, prioridad, contactado, leads(id, comercial_id, comercial(nombre, apellido))`)
     .gte('fecha_visita', start)
     .lte('fecha_visita', end)
     .order('fecha_visita', { ascending: true });
@@ -32,6 +34,8 @@ export async function listarVisitasAdmin(mes: number, anio: number): Promise<Api
     interes: r.interes,
     fecha_visita: r.fecha_visita,
     prioridad: r.prioridad,
+    contactado: r.contactado,
+    lead_id: r.leads?.[0]?.id,
     comercial_id: r.leads?.[0]?.comercial_id,
     comercial_nombre: r.leads?.[0]?.comercial
       ? `${r.leads[0].comercial.nombre} ${r.leads[0].comercial.apellido ?? ''}`.trim()
@@ -49,7 +53,7 @@ export async function listarVisitasComercial(comercialId: number, mes: number, a
   const end = new Date(anio, mes, 0, 23, 59, 59).toISOString();
   const { data, error } = await supabase
     .from('referido')
-    .select(`id, nombre, apellido, interes, fecha_visita, prioridad, leads(comercial_id, comercial(nombre, apellido))`)
+    .select(`id, nombre, apellido, interes, fecha_visita, prioridad, contactado, leads!inner(id, comercial_id, comercial(nombre, apellido))`)
     .gte('fecha_visita', start)
     .lte('fecha_visita', end)
     .eq('leads.comercial_id', comercialId)
@@ -62,6 +66,8 @@ export async function listarVisitasComercial(comercialId: number, mes: number, a
     interes: r.interes,
     fecha_visita: r.fecha_visita,
     prioridad: r.prioridad,
+    contactado: r.contactado,
+    lead_id: r.leads?.[0]?.id,
     comercial_id: comercialId,
     comercial_nombre: undefined,
   }));

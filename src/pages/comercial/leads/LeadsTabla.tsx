@@ -137,6 +137,13 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
     if (!agendaModal.fechaPospuesto) return
     setAgendaSaving(true)
     const { lead } = agendaModal
+
+    // Sincronización automática: Si no hay fecha de visita, usamos la fecha de pospuesto a las 12:00 PM
+    const fechaPospuestoISO = new Date(agendaModal.fechaPospuesto + 'T12:00:00').toISOString()
+    const fechaVisitaISO = agendaModal.fechaVisita 
+      ? new Date(agendaModal.fechaVisita).toISOString() 
+      : fechaPospuestoISO
+
     await onEditar(lead.referido_id, {
       nombre: lead.nombre,
       apellido: lead.apellido ?? '',
@@ -147,8 +154,8 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
       jornada_interes: lead.jornada_interes,
       seguimiento: lead.seguimiento,
       prioridad: lead.prioridad,
-      fecha_pospuesto: agendaModal.fechaPospuesto ? new Date(agendaModal.fechaPospuesto).toISOString() : null,
-      fecha_visita: agendaModal.fechaVisita ? new Date(agendaModal.fechaVisita).toISOString() : null,
+      fecha_pospuesto: fechaPospuestoISO,
+      fecha_visita: fechaVisitaISO,
     })
     setAgendaSaving(false)
     setAgendaModal(null)
@@ -285,7 +292,17 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
   async function guardar() {
     if (!editando) return
     setEditSaving(true)
-    const err = await onEditar(editando.referido_id, editForm)
+
+    // Sincronización automática: Si el interés es 'Pospuesto' y no hay fecha de visita manual, usamos fecha_pospuesto
+    const finalForm = { ...editForm }
+    if (finalForm.interes === 'Pospuesto' && finalForm.fecha_pospuesto && !finalForm.fecha_visita) {
+      const baseDate = finalForm.fecha_pospuesto.slice(0, 10)
+      finalForm.fecha_visita = new Date(baseDate + 'T12:00:00').toISOString()
+      // También normalizamos fecha_pospuesto a las 12:00 PM para consistencia
+      finalForm.fecha_pospuesto = new Date(baseDate + 'T12:00:00').toISOString()
+    }
+
+    const err = await onEditar(editando.referido_id, finalForm)
     setEditSaving(false)
     if (err) { setEditError(err); return }
     setEditando(null)
