@@ -29,8 +29,6 @@ export const ROUTES = {
   ALIADO_MIS_DATOS: '/aliado/mis-datos',
   ALIADO_GRUPO: '/aliado/grupo',
   ALIADO_RANKING: '/aliado/ranking',
-  ALIADOS: '/aliados',
-  ALIADO_DETAIL: '/aliados/:id',
   PROFILE: '/perfil',
   ADMIN_CALENDARIO: '/admin/calendario',
   COMERCIAL_CALENDARIO: '/comercial/calendario',

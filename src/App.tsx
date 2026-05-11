@@ -29,8 +29,6 @@ import ReferidosAdminList from './pages/admin/referidos/ReferidosAdminList'
 import GremiosList from './pages/admin/gremios/GremiosList'
 import GruposAdminList from './pages/admin/grupos/GruposAdminList'
 import GremioCreate from './pages/admin/gremios/GremioCreate'
-import AliadosList from './pages/aliados/AliadosList'
-import AliadoDetail from './pages/aliados/AliadoDetail'
 import CalendarioAdmin from './pages/admin/calendario/CalendarioAdmin'
 import CalendarioComercial from './pages/comercial/calendario/CalendarioComercial'
 import { ROUTES } from './constants/routes'
@@ -92,8 +90,6 @@ function App() {
           <Route path={ROUTES.HOME} element={<Layout />}>
             <Route index element={<Navigate to={ROUTES.LOGIN} replace />} />
             <Route path={ROUTES.DASHBOARD} element={<Dashboard />} />
-            <Route path={ROUTES.ALIADOS} element={<AliadosList />} />
-            <Route path={ROUTES.ALIADO_DETAIL} element={<AliadoDetail />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

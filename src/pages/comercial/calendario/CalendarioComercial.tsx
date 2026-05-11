@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '../../../context/AuthContext';
 import { getComercialDatos } from '../../../services/comercial.service';
 import { listarVisitasComercial, type VisitaCalendario } from '../../../services/calendario.service';
@@ -10,6 +10,15 @@ export default function CalendarioComercial() {
   const [visitas, setVisitas] = useState<VisitaCalendario[]>([]);
   const [loading, setLoading] = useState(true);
   const [comercialId, setComercialId] = useState<number | null>(null);
+
+  const fetchVisitas = useCallback(async (cId: number, date: Date) => {
+    setLoading(true);
+    const mes = date.getMonth() + 1;
+    const anio = date.getFullYear();
+    const { data } = await listarVisitasComercial(cId, mes, anio);
+    if (data) setVisitas(data);
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -23,16 +32,7 @@ export default function CalendarioComercial() {
       }
     };
     fetchComercial();
-  }, [user]);
-
-  const fetchVisitas = async (cId: number, date: Date) => {
-    setLoading(true);
-    const mes = date.getMonth() + 1;
-    const anio = date.getFullYear();
-    const { data } = await listarVisitasComercial(cId, mes, anio);
-    if (data) setVisitas(data);
-    setLoading(false);
-  };
+  }, [user, currentDate, fetchVisitas]);
 
   const handleMonthChange = (newDate: Date) => {
     setCurrentDate(newDate);

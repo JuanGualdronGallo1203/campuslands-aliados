@@ -20,7 +20,6 @@ export default function Header() {
         {user ? (
           <>
             <Link to={ROUTES.DASHBOARD}>Dashboard</Link>
-            <Link to={ROUTES.ALIADOS}>Aliados</Link>
             <button onClick={handleSignOut}>Cerrar sesión</button>
           </>
         ) : (

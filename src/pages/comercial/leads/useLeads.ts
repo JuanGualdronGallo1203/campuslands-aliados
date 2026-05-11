@@ -48,9 +48,9 @@ export function useLeads() {
         ...l,
         ...editForm,
         nombre: editForm.nombre ?? l.nombre,
-        // Convertir null → undefined para compatibilidad con LeadComercial
-        fecha_pospuesto: editForm.fecha_pospuesto === null ? undefined : editForm.fecha_pospuesto ?? l.fecha_pospuesto,
-        fecha_visita: editForm.fecha_visita === null ? undefined : editForm.fecha_visita ?? l.fecha_visita,
+        // Permitir que null se guarde en el estado local para limpiar las fechas
+        fecha_pospuesto: editForm.fecha_pospuesto === null ? null : (editForm.fecha_pospuesto ?? l.fecha_pospuesto),
+        fecha_visita: editForm.fecha_visita === null ? null : (editForm.fecha_visita ?? l.fecha_visita),
       }
       return updated
     }))
