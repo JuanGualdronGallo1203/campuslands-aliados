@@ -1,121 +1,100 @@
-.container {
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-  background: transparent;
-  width: 100%;
-  height: calc(100vh - 64px); /* Ajuste exacto para pantalla completa descontando el padding de admin-content */
-}
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-.title {
-  font-family: 'Inter', sans-serif;
-  font-size: 1.5rem;
-  margin: 0;
-  color: #f3f4f6;
-  font-weight: 600;
-}
-.actions {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-}
-
-/* Split View Layout */
+/* ── Layout principal: split view ocupa todo el espacio disponible ── */
 .splitView {
   display: flex;
   flex-direction: row;
   gap: 1.5rem;
-  flex: 1; 
-  min-height: 0; 
-  align-items: flex-start; /* Permite que cada panel tenga su propia altura natural */
+  width: 100%;
+  height: calc(100vh - 130px);
+  min-height: 0;
+  align-items: flex-start;
+  overflow: hidden; /* evita que el splitView genere barra de página */
 }
 
-/* Panel Izquierdo: Calendario */
+/* ── Panel Izquierdo: Calendario ── */
 .calendarPane {
   flex: 1;
+  min-width: 0;
   background: #111218;
   border-radius: 16px;
   border: 1px solid #2e3040;
-  padding: 1rem; /* Se iguala el padding (laterales) exactamente al 'gap' de las cajas para que sea uniforme */
+  padding: 1.2rem;
   display: flex;
   flex-direction: column;
-  height: max-content; 
+  height: max-content;
 }
 
 .calendarNav {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 0.8rem;
+  margin-bottom: 1rem;
 }
 
 .navButton {
-  background: #1a1c25;
-  border: 1px solid #2e3040;
-  color: #f3f4f6;
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  color: #818cf8;
   border-radius: 8px;
-  padding: 0.4rem 0.8rem;
+  padding: 0.4rem 0.9rem;
   cursor: pointer;
   transition: all 0.2s;
   font-weight: 600;
+  font-size: 0.85rem;
 }
 .navButton:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(99, 102, 241, 0.4);
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(99, 102, 241, 0.6);
+  color: #c4b5fd;
 }
 
 .currentMonth {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 1.1rem;
+  font-weight: 700;
   color: #f3f4f6;
   text-transform: capitalize;
+  letter-spacing: -0.01em;
 }
 
 .weekDays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 1rem; /* Amplia separación para estética */
+  gap: 0.5rem;
   text-align: center;
-  margin-bottom: 0.8rem;
+  margin-bottom: 0.6rem;
 }
 
 .weekDay {
-  font-size: 0.85rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: #9ca3af;
+  color: #6b7280;
   text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .daysGrid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 1rem; /* Mucho más despegadas (estético) */
+  gap: 0.5rem;
 }
 
 .dayCell {
   background: #1a1c25;
   border: 1px solid transparent;
   border-radius: 8px;
-  padding: 0.5rem;
+  padding: 0.4rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   cursor: pointer;
   transition: all 0.2s;
   position: relative;
-  aspect-ratio: 1 / 1; /* Garantiza que las cajas sean cuadradas simétricas, como un calendario real */
-  justify-content: center; /* Centra el contenido verticalmente si se desea, o quitar para que quede arriba */
+  aspect-ratio: 1 / 1;
+  justify-content: center;
 }
 
 .dayCell:hover {
-  background: rgba(255, 255, 255, 0.03);
-  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(99, 102, 241, 0.06);
+  border-color: rgba(99, 102, 241, 0.25);
   z-index: 10;
 }
 
@@ -125,7 +104,7 @@
 
 .dayCell.selected {
   border-color: #c4b5fd;
-  background: rgba(168, 85, 247, 0.08);
+  background: rgba(168, 85, 247, 0.1);
 }
 
 .dayCell.today .dayNumber {
@@ -140,47 +119,45 @@
 }
 
 .dayNumber {
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 500;
   color: #f3f4f6;
-  margin-top: 0.2rem;
 }
 
 .indicators {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   flex-wrap: wrap;
   justify-content: center;
-  margin-top: auto;
-  margin-bottom: 0.5rem;
+  margin-top: 3px;
 }
 
 .indicatorDot {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background-color: #c4b5fd;
   box-shadow: 0 0 4px rgba(196, 181, 253, 0.5);
 }
 
-/* Tooltip de previsualización */
+/* Tooltip hover */
 .tooltip {
   visibility: hidden;
   opacity: 0;
   position: absolute;
-  bottom: calc(100% + 5px);
+  bottom: calc(100% + 6px);
   left: 50%;
-  transform: translateX(-50%) translateY(10px);
+  transform: translateX(-50%) translateY(6px);
   background: #0d0e14;
   border: 1px solid #2e3040;
-  padding: 0.8rem;
-  border-radius: 8px;
+  padding: 0.75rem;
+  border-radius: 10px;
   width: max-content;
-  max-width: 220px;
+  max-width: 200px;
   z-index: 50;
   transition: all 0.2s;
   pointer-events: none;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
   text-align: left;
 }
 
@@ -191,12 +168,13 @@
 }
 
 .tooltipTitle {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: #c4b5fd;
   margin-bottom: 0.4rem;
   border-bottom: 1px solid #2e3040;
-  padding-bottom: 0.2rem;
+  padding-bottom: 0.25rem;
+  text-transform: capitalize;
 }
 
 .tooltipItem {
@@ -211,195 +189,243 @@
   gap: 0.3rem;
 }
 
-/* Panel Derecho: Agendas */
+/* ── Panel Derecho: Agendas ── */
 .agendaPane {
-  width: 340px; /* Un poco más angosto para portátiles */
+  width: 320px;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
-  height: 100%; /* Ahora toma la misma altura restringida del calendario */
-  position: relative;
-  top: 0;
+  gap: 0.75rem;
+  /* Misma altura que el split para hacer scroll solo en la lista */
+  height: calc(100vh - 130px);
+  min-height: 0;
 }
 
 .agendaHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #2e3040;
-  padding-bottom: 0.5rem;
+  background: #111218;
+  border: 1px solid #2e3040;
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
+  flex-shrink: 0;
 }
 
 .agendaTitle {
-  font-size: 1.1rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  color: #f3f4f6;
+  color: #c4b5fd;
   margin: 0;
 }
 
 .clearFilter {
-  font-size: 0.8rem;
-  color: #c4b5fd;
-  background: none;
-  border: none;
+  font-size: 0.78rem;
+  color: #818cf8;
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  border-radius: 6px;
+  padding: 0.25rem 0.6rem;
   cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 500;
 }
 .clearFilter:hover {
-  text-decoration: underline;
+  background: rgba(99, 102, 241, 0.2);
+  color: #c4b5fd;
 }
 
 .agendaScroll {
   flex: 1;
   overflow-y: auto;
-  padding-right: 0.5rem;
+  padding-right: 0;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.75rem;
+  min-height: 0;
+  /* Ocultar barra visual manteniendo scroll con rueda y touch */
+  scrollbar-width: none;        /* Firefox */
+  -ms-overflow-style: none;     /* IE / Edge legacy */
 }
-
-/* Custom Scrollbar */
 .agendaScroll::-webkit-scrollbar {
-  width: 6px;
-}
-.agendaScroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.agendaScroll::-webkit-scrollbar-thumb {
-  background: #2e3040;
-  border-radius: 3px;
+  display: none;                /* Chrome, Safari, Opera */
 }
 
-/* Card Styles */
+/* ── Cards de agenda ── */
 .card {
   background: #1a1c25;
   border-radius: 12px;
   border: 1px solid #2e3040;
-  padding: 1.2rem;
+  padding: 1rem;
   transition: all 0.2s ease;
-  font-family: 'Inter', sans-serif;
+  font-family: 'Satoshi', system-ui, sans-serif;
   color: #f3f4f6;
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: 0.65rem;
   flex-shrink: 0;
 }
 .card:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(99, 102, 241, 0.4);
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(99, 102, 241, 0.35);
 }
+
 .cardHeader {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 0.5rem;
 }
+
 .dateContainer {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   color: #c4b5fd;
 }
-.dateIcon {
-  font-size: 1rem;
-}
+
+.dateIcon { font-size: 0.95rem; }
+
 .date {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   margin: 0;
+  text-transform: capitalize;
 }
+
 .badge {
-  font-size: 0.7rem;
-  padding: 0.25rem 0.6rem;
+  font-size: 0.68rem;
+  padding: 0.2rem 0.55rem;
   border-radius: 999px;
   font-weight: 600;
   text-transform: uppercase;
   white-space: nowrap;
+  flex-shrink: 0;
 }
-.contactado {
-  background-color: rgba(16, 185, 129, 0.15);
-  color: #6ee7b7;
-}
-.noContactado {
-  background-color: rgba(239, 68, 68, 0.15);
-  color: #fca5a5;
-}
+.contactado   { background-color: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
+.noContactado { background-color: rgba(239, 68, 68, 0.15);  color: #fca5a5; }
+
 .name {
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
   margin: 0;
   color: #f3f4f6;
 }
+
 .infoBox {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 .infoRow {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   color: #9ca3af;
 }
+
 .reassignBox {
-  margin-top: auto;
-  padding-top: 1rem;
-  border-top: 1px dashed rgba(255, 255, 255, 0.1);
+  padding-top: 0.75rem;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 .label {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  color: #9ca3af;
+  color: #6b7280;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.05em;
 }
 .select {
-  padding: 0.5rem 0.8rem;
+  padding: 0.45rem 0.75rem;
   border-radius: 8px;
   border: 1px solid #2e3040;
   background: #111218;
   color: #f3f4f6;
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   cursor: pointer;
   outline: none;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s;
   width: 100%;
 }
-.select:focus {
-  border-color: #6366f1;
-}
+.select:focus { border-color: #6366f1; }
+
 .empty {
   text-align: center;
   font-style: italic;
-  color: #9ca3af;
-  padding: 3rem;
+  color: #6b7280;
+  padding: 2.5rem 1rem;
   background: #1a1c25;
   border: 1px dashed #2e3040;
   border-radius: 12px;
+  font-size: 0.9rem;
 }
 
-/* Responsividad */
-@media (max-width: 1024px) {
-  .container {
-    height: auto;
+/* ── Responsive ── */
+
+/* Pantallas medianas: reducir ancho del panel de agendas */
+@media (max-width: 1200px) {
+  .agendaPane {
+    width: 280px;
   }
+}
+
+/* Pantallas pequeñas (tablet): apila verticalmente */
+@media (max-width: 900px) {
   .splitView {
     flex-direction: column;
     height: auto;
+    gap: 1rem;
   }
+
   .calendarPane {
-    height: auto;
+    width: 100%;
   }
+
   .agendaPane {
     width: 100%;
-    height: 500px;
+    height: 420px; /* Altura fija para que haga scroll en móvil */
   }
-  .dayCell {
-    min-height: 60px;
-  }
+
   .tooltip {
-    display: none;
+    display: none; /* Evitar desbordamientos en touch */
+  }
+
+  .daysGrid {
+    gap: 0.35rem;
+  }
+  .weekDays {
+    gap: 0.35rem;
+  }
+}
+
+/* Móvil pequeño */
+@media (max-width: 480px) {
+  .calendarPane {
+    padding: 0.75rem;
+  }
+
+  .currentMonth {
+    font-size: 0.95rem;
+  }
+
+  .navButton {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.78rem;
+  }
+
+  .weekDay {
+    font-size: 0.65rem;
+  }
+
+  .dayNumber {
+    font-size: 0.75rem;
+  }
+
+  .agendaPane {
+    height: 360px;
   }
 }

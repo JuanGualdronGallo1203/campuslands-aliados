@@ -44,13 +44,22 @@ export default function CalendarioComercial() {
   if (loading && visitas.length === 0) return <div style={{ padding: '2rem', color: '#9ca3af' }}>Cargando tu calendario...</div>;
 
   return (
-    <div className="admin-content">
-      <VistaCalendario 
-        visitas={visitas} 
-        title="Mis Visitas Programadas" 
-        currentDate={currentDate}
-        onMonthChange={handleMonthChange}
-      />
-    </div>
+    <>
+      {/* ── Topbar estándar (igual que demás páginas del rol comercial) ── */}
+      <div className="admin-topbar">
+        <div>
+          <h1>Mis Visitas Programadas</h1>
+          <p>Todas las agendas del mes · {currentDate.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })}</p>
+        </div>
+      </div>
+
+      <div className="admin-content" style={{ overflow: 'hidden' }}>
+        <VistaCalendario
+          visitas={visitas}
+          currentDate={currentDate}
+          onMonthChange={handleMonthChange}
+        />
+      </div>
+    </>
   );
 }

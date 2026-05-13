@@ -80,6 +80,8 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
   const [inlineSaving, setInlineSaving] = useState(false)
   const [agendaModal, setAgendaModal] = useState<{ lead: LeadComercial; fechaVisita: string } | null>(null)
   const [agendaSaving, setAgendaSaving] = useState(false)
+  const [currentPage, setCurrentPage] = useState(0)
+  const PAGE_SIZE = 6
 
   async function handleInlineEdit(lead: LeadComercial, field: 'interes' | 'trazabilidad' | 'prioridad', value: string) {
     if ((lead[field] ?? '') === value) { setEditingInline(null); return }
@@ -287,6 +289,9 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
     return <p style={{ color: '#4b5163', fontSize: '14px', padding: '16px' }}>Sin leads en esta sección.</p>
   }
 
+  const totalPages = Math.ceil(leads.length / PAGE_SIZE)
+  const paginados = leads.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE)
+
   return (
     <>
       <div style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '16px', overflow: 'auto', boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
@@ -299,7 +304,7 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
             </tr>
           </thead>
           <tbody>
-            {leads.map(l => {
+            {paginados.map(l => {
               const trazColor = l.trazabilidad ? TRAZABILIDAD_COLOR[l.trazabilidad] : null
               return (
                 <tr key={l.lead_id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', transition: 'background 0.2s', backgroundColor: 'transparent' }} onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.015)'} onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>
@@ -440,6 +445,38 @@ export default function LeadsTabla({ leads, onSeguimiento, onContactado, onEdita
           </tbody>
         </table>
       </div>
+      {/* ── Paginación ── */}
+      {totalPages > 1 && (() => {
+        const maxVisible = 5
+        const half = Math.floor(maxVisible / 2)
+        let start = Math.max(0, currentPage - half)
+        let end = Math.min(totalPages, start + maxVisible)
+        if (end - start < maxVisible) start = Math.max(0, end - maxVisible)
+        const pageNums = Array.from({ length: end - start }, (_, i) => start + i)
+        return (
+          <div style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
+            <span style={{ fontSize: '13px', color: '#4b5163' }}>
+              {leads.length} lead{leads.length !== 1 ? 's' : ''} en total
+            </span>
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+              <button onClick={() => setCurrentPage(p => Math.max(0, p - 1))} disabled={currentPage === 0}
+                style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: currentPage === 0 ? 'not-allowed' : 'pointer', background: currentPage === 0 ? 'transparent' : 'rgba(99,102,241,0.12)', border: currentPage === 0 ? '1px solid rgba(99,102,241,0.2)' : '1px solid rgba(99,102,241,0.5)', color: currentPage === 0 ? '#4b5163' : '#818cf8', transition: 'all 0.2s' }}>
+                ← Anterior
+              </button>
+              {pageNums.map(n => (
+                <button key={n} onClick={() => setCurrentPage(n)}
+                  style={{ padding: '6px 10px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: n === currentPage ? 'default' : 'pointer', minWidth: '36px', background: n === currentPage ? 'linear-gradient(135deg, #6366f1, #7c3aed)' : 'rgba(99,102,241,0.08)', border: n === currentPage ? 'none' : '1px solid rgba(99,102,241,0.3)', color: n === currentPage ? '#fff' : '#818cf8', transition: 'all 0.2s' }}>
+                  {n + 1}
+                </button>
+              ))}
+              <button onClick={() => setCurrentPage(p => Math.min(totalPages - 1, p + 1))} disabled={currentPage >= totalPages - 1}
+                style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: currentPage >= totalPages - 1 ? 'not-allowed' : 'pointer', background: currentPage >= totalPages - 1 ? 'transparent' : 'rgba(99,102,241,0.12)', border: currentPage >= totalPages - 1 ? '1px solid rgba(99,102,241,0.2)' : '1px solid rgba(99,102,241,0.5)', color: currentPage >= totalPages - 1 ? '#4b5163' : '#818cf8', transition: 'all 0.2s' }}>
+                Siguiente →
+              </button>
+            </div>
+          </div>
+        )
+      })()}
 
       {/* Modal comentario aliado (solo lectura) */}
       {comentarioModal && (

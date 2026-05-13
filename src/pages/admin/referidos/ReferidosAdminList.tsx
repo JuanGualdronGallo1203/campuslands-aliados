@@ -58,7 +58,7 @@ const FORM_INIT: ReferidoFormData = {
   prioridad: '', comentarios: '', fecha_pospuesto: null, fecha_visita: null,
 }
 
-const PAGE_SIZE = 50
+const PAGE_SIZE = 6
 const HEADERS = ['Nombre', 'Apellido', 'Código / Nombre Aliado', 'Interés', 'Jornada', 'Teléfono', 'Edad', 'Prioridad', 'Contactado', 'Fecha visita', '']
 
 type ModalMode = 'crear' | 'editar'
@@ -445,25 +445,32 @@ export default function ReferidosAdminList() {
             </div>
             <div style={{ padding: '12px 16px', borderTop: '1px solid #1e2030', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
               <span style={{ fontSize: '13px', color: '#4b5163' }}>{total} referido{total !== 1 ? 's' : ''} en total</span>
-              {totalPages > 1 && (
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                  <button
-                    onClick={() => setPage(p => Math.max(0, p - 1))}
-                    disabled={page === 0}
-                    style={{ background: page === 0 ? '#1e2030' : '#2e3040', border: 'none', borderRadius: '6px', padding: '6px 12px', color: page === 0 ? '#4b5163' : '#f3f4f6', fontSize: '13px', cursor: page === 0 ? 'default' : 'pointer' }}
-                  >
-                    Anterior
-                  </button>
-                  <span style={{ fontSize: '13px', color: '#6b7280' }}>{page + 1} / {totalPages}</span>
-                  <button
-                    onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
-                    disabled={page >= totalPages - 1}
-                    style={{ background: page >= totalPages - 1 ? '#1e2030' : '#2e3040', border: 'none', borderRadius: '6px', padding: '6px 12px', color: page >= totalPages - 1 ? '#4b5163' : '#f3f4f6', fontSize: '13px', cursor: page >= totalPages - 1 ? 'default' : 'pointer' }}
-                  >
-                    Siguiente
-                  </button>
-                </div>
-              )}
+              {totalPages > 1 && (() => {
+                const maxVisible = 5
+                const half = Math.floor(maxVisible / 2)
+                let start = Math.max(0, page - half)
+                let end = Math.min(totalPages, start + maxVisible)
+                if (end - start < maxVisible) start = Math.max(0, end - maxVisible)
+                const pageNums = Array.from({ length: end - start }, (_, i) => start + i)
+                return (
+                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}
+                      style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: page === 0 ? 'not-allowed' : 'pointer', background: page === 0 ? 'transparent' : 'rgba(99,102,241,0.12)', border: page === 0 ? '1px solid rgba(99,102,241,0.2)' : '1px solid rgba(99,102,241,0.5)', color: page === 0 ? '#4b5163' : '#818cf8', transition: 'all 0.2s' }}>
+                      ← Anterior
+                    </button>
+                    {pageNums.map(n => (
+                      <button key={n} onClick={() => setPage(n)}
+                        style={{ padding: '6px 10px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: n === page ? 'default' : 'pointer', minWidth: '36px', background: n === page ? 'linear-gradient(135deg, #6366f1, #7c3aed)' : 'rgba(99,102,241,0.08)', border: n === page ? 'none' : '1px solid rgba(99,102,241,0.3)', color: n === page ? '#fff' : '#818cf8', transition: 'all 0.2s' }}>
+                        {n + 1}
+                      </button>
+                    ))}
+                    <button onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1}
+                      style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer', background: page >= totalPages - 1 ? 'transparent' : 'rgba(99,102,241,0.12)', border: page >= totalPages - 1 ? '1px solid rgba(99,102,241,0.2)' : '1px solid rgba(99,102,241,0.5)', color: page >= totalPages - 1 ? '#4b5163' : '#818cf8', transition: 'all 0.2s' }}>
+                      Siguiente →
+                    </button>
+                  </div>
+                )
+              })()}
             </div>
           </div>
         )}
