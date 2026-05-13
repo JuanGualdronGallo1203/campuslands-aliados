@@ -42,7 +42,7 @@ type ChatItem =
   | { tipo: 'aliado'; id: number; texto: string; created_at: string }
   | { tipo: 'comercial'; id: number; texto: string; created_at: string }
 
-const PAGE_SIZE = 50
+const PAGE_SIZE = 6
 
 const initialForm: ReferidoFormData = {
   nombre: '', segundo_nombre: '', apellido: '', segund_apellido: '',
@@ -379,27 +379,32 @@ export default function ReferidosList() {
             </div>
 
             {/* Paginación */}
-            {totalPages > 1 && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '16px', justifyContent: 'flex-end' }}>
-                <button
-                  disabled={page === 0}
-                  onClick={() => setPage(p => p - 1)}
-                  style={{ padding: '7px 14px', background: '#1a1c25', border: '1px solid #2e3040', borderRadius: '8px', color: page === 0 ? '#4b5163' : '#9ca3af', cursor: page === 0 ? 'not-allowed' : 'pointer', fontSize: '13px' }}
-                >
-                  ← Anterior
-                </button>
-                <span style={{ color: '#6b7280', fontSize: '13px' }}>
-                  Página {page + 1} de {totalPages}
-                </span>
-                <button
-                  disabled={page >= totalPages - 1}
-                  onClick={() => setPage(p => p + 1)}
-                  style={{ padding: '7px 14px', background: '#1a1c25', border: '1px solid #2e3040', borderRadius: '8px', color: page >= totalPages - 1 ? '#4b5163' : '#9ca3af', cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer', fontSize: '13px' }}
-                >
-                  Siguiente →
-                </button>
-              </div>
-            )}
+            {totalPages > 1 && (() => {
+              const maxVisible = 5
+              const half = Math.floor(maxVisible / 2)
+              let start = Math.max(0, page - half)
+              let end = Math.min(totalPages, start + maxVisible)
+              if (end - start < maxVisible) start = Math.max(0, end - maxVisible)
+              const pageNums = Array.from({ length: end - start }, (_, i) => start + i)
+              return (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '16px', justifyContent: 'flex-end' }}>
+                  <button disabled={page === 0} onClick={() => setPage(p => p - 1)}
+                    style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: page === 0 ? 'not-allowed' : 'pointer', background: page === 0 ? 'transparent' : 'rgba(99,102,241,0.12)', border: page === 0 ? '1px solid rgba(99,102,241,0.2)' : '1px solid rgba(99,102,241,0.5)', color: page === 0 ? '#4b5163' : '#818cf8', transition: 'all 0.2s' }}>
+                    ← Anterior
+                  </button>
+                  {pageNums.map(n => (
+                    <button key={n} onClick={() => setPage(n)}
+                      style={{ padding: '6px 10px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: n === page ? 'default' : 'pointer', minWidth: '36px', background: n === page ? 'linear-gradient(135deg, #6366f1, #7c3aed)' : 'rgba(99,102,241,0.08)', border: n === page ? 'none' : '1px solid rgba(99,102,241,0.3)', color: n === page ? '#fff' : '#818cf8', transition: 'all 0.2s' }}>
+                      {n + 1}
+                    </button>
+                  ))}
+                  <button disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}
+                    style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: page >= totalPages - 1 ? 'not-allowed' : 'pointer', background: page >= totalPages - 1 ? 'transparent' : 'rgba(99,102,241,0.12)', border: page >= totalPages - 1 ? '1px solid rgba(99,102,241,0.2)' : '1px solid rgba(99,102,241,0.5)', color: page >= totalPages - 1 ? '#4b5163' : '#818cf8', transition: 'all 0.2s' }}>
+                    Siguiente →
+                  </button>
+                </div>
+              )
+            })()}
           </>
         )}
       </div>

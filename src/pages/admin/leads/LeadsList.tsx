@@ -28,6 +28,8 @@ export default function LeadsList() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [currentPage, setCurrentPage] = useState(0)
+  const PAGE_SIZE = 6
 
   // Modal editar comercial
   const [showModal, setShowModal] = useState(false)
@@ -97,6 +99,9 @@ export default function LeadsList() {
     )
   })
 
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE)
+  const paginados = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE)
+
   return (
     <>
       <div className="admin-topbar">
@@ -114,7 +119,7 @@ export default function LeadsList() {
                 type="text"
                 placeholder="Buscar por nombre o comercial..."
                 value={search}
-                onChange={e => setSearch(e.target.value)}
+                onChange={e => { setSearch(e.target.value); setCurrentPage(0) }}
                 style={{
                   width: '100%', background: '#111218',
                   border: '1px solid #2e3040', borderRadius: '8px',
@@ -152,7 +157,7 @@ export default function LeadsList() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map(lead => (
+                  {paginados.map(lead => (
                     <tr key={lead.id} style={{ borderBottom: '1px solid #1e2030' }}>
                       <td data-label="Referido" style={{ padding: '14px 16px', color: '#f3f4f6', fontSize: '14px', fontWeight: 500 }}>
                         {lead.referido?.nombre} {lead.referido?.apellido}
@@ -204,8 +209,37 @@ export default function LeadsList() {
                 </tbody>
               </table>
             </div>
-            <div style={{ padding: '12px 16px', borderTop: '1px solid #1e2030', fontSize: '13px', color: '#4b5163' }}>
-              {filtered.length} lead{filtered.length !== 1 ? 's' : ''}
+            {/* ── Paginación ── */}
+            <div style={{ padding: '12px 16px', borderTop: '1px solid #1e2030', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <span style={{ fontSize: '13px', color: '#4b5163' }}>
+                {filtered.length} lead{filtered.length !== 1 ? 's' : ''} en total
+              </span>
+              {totalPages > 1 && (() => {
+                const maxVisible = 5
+                const half = Math.floor(maxVisible / 2)
+                let start = Math.max(0, currentPage - half)
+                let end = Math.min(totalPages, start + maxVisible)
+                if (end - start < maxVisible) start = Math.max(0, end - maxVisible)
+                const pageNums = Array.from({ length: end - start }, (_, i) => start + i)
+                return (
+                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <button onClick={() => setCurrentPage(p => Math.max(0, p - 1))} disabled={currentPage === 0}
+                      style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: currentPage === 0 ? 'not-allowed' : 'pointer', background: currentPage === 0 ? 'transparent' : 'rgba(99,102,241,0.12)', border: currentPage === 0 ? '1px solid rgba(99,102,241,0.2)' : '1px solid rgba(99,102,241,0.5)', color: currentPage === 0 ? '#4b5163' : '#818cf8', transition: 'all 0.2s' }}>
+                      ← Anterior
+                    </button>
+                    {pageNums.map(n => (
+                      <button key={n} onClick={() => setCurrentPage(n)}
+                        style={{ padding: '6px 10px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: n === currentPage ? 'default' : 'pointer', minWidth: '36px', background: n === currentPage ? 'linear-gradient(135deg, #6366f1, #7c3aed)' : 'rgba(99,102,241,0.08)', border: n === currentPage ? 'none' : '1px solid rgba(99,102,241,0.3)', color: n === currentPage ? '#fff' : '#818cf8', transition: 'all 0.2s' }}>
+                        {n + 1}
+                      </button>
+                    ))}
+                    <button onClick={() => setCurrentPage(p => Math.min(totalPages - 1, p + 1))} disabled={currentPage >= totalPages - 1}
+                      style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: currentPage >= totalPages - 1 ? 'not-allowed' : 'pointer', background: currentPage >= totalPages - 1 ? 'transparent' : 'rgba(99,102,241,0.12)', border: currentPage >= totalPages - 1 ? '1px solid rgba(99,102,241,0.2)' : '1px solid rgba(99,102,241,0.5)', color: currentPage >= totalPages - 1 ? '#4b5163' : '#818cf8', transition: 'all 0.2s' }}>
+                      Siguiente →
+                    </button>
+                  </div>
+                )
+              })()}
             </div>
           </div>
         )}

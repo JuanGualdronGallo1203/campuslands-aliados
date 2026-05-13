@@ -69,6 +69,7 @@ export default function AliadosAdminList() {
   const [gremios, setGremios] = useState<Gremio[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [currentPage, setCurrentPage] = useState(0)
   const [search, setSearch] = useState('')
   const [searchDebounced, setSearchDebounced] = useState('')
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -312,6 +313,8 @@ export default function AliadosAdminList() {
     }
   }, [showCrear, selected, showImportar, aliadoPassword])
 
+  const PAGE_SIZE = 6
+
   const filtrados = useMemo(() => aliados.filter(a => {
     const q = searchDebounced.toLowerCase()
     const matchSearch =
@@ -330,6 +333,9 @@ export default function AliadosAdminList() {
       (estadoFiltro === 'inactivo' && !a.estado_aliado)
     return matchSearch && matchSinGremio && matchConGremio && matchGremio && matchEstado
   }), [aliados, searchDebounced, sinGremio, conGremio, gremioFiltro, estadoFiltro])
+
+  const totalPages = Math.ceil(filtrados.length / PAGE_SIZE)
+  const paginados = filtrados.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE)
 
   const thStyle = {
     padding: '14px 16px', textAlign: 'left' as const, fontSize: '12px',
@@ -400,6 +406,7 @@ export default function AliadosAdminList() {
                 value={search}
                 onChange={e => {
                   setSearch(e.target.value)
+                  setCurrentPage(0)
                   if (searchTimer.current) clearTimeout(searchTimer.current)
                   searchTimer.current = setTimeout(() => setSearchDebounced(e.target.value), 200)
                 }}
@@ -512,7 +519,7 @@ export default function AliadosAdminList() {
                 </tr>
               </thead>
               <tbody>
-                {filtrados.map(a => (
+                {paginados.map(a => (
                   <tr key={a.id} style={{ borderBottom: '1px solid #1e2030' }}>
                     <td data-label="Nombre" style={{ ...tdStyle, color: '#f3f4f6', fontWeight: 500 }}>{a.nombre} {a.apellido ?? ''}</td>
                     <td data-label="Correo" style={{ ...tdStyle, color: '#9ca3af' }}>{a.correo ?? '—'}</td>
@@ -556,6 +563,38 @@ export default function AliadosAdminList() {
                 ))}
               </tbody>
             </table>
+            {/* ── Paginación ── */}
+            {totalPages > 1 && (() => {
+              const maxVisible = 5
+              const half = Math.floor(maxVisible / 2)
+              let start = Math.max(0, currentPage - half)
+              let end = Math.min(totalPages, start + maxVisible)
+              if (end - start < maxVisible) start = Math.max(0, end - maxVisible)
+              const pageNums = Array.from({ length: end - start }, (_, i) => start + i)
+              return (
+                <div style={{ padding: '12px 16px', borderTop: '1px solid #1e2030', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <span style={{ fontSize: '13px', color: '#4b5163' }}>
+                    {filtrados.length} aliado{filtrados.length !== 1 ? 's' : ''} en total
+                  </span>
+                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <button onClick={() => setCurrentPage(p => Math.max(0, p - 1))} disabled={currentPage === 0}
+                      style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: currentPage === 0 ? 'not-allowed' : 'pointer', background: currentPage === 0 ? 'transparent' : 'rgba(99,102,241,0.12)', border: currentPage === 0 ? '1px solid rgba(99,102,241,0.2)' : '1px solid rgba(99,102,241,0.5)', color: currentPage === 0 ? '#4b5163' : '#818cf8', transition: 'all 0.2s' }}>
+                      ← Anterior
+                    </button>
+                    {pageNums.map(n => (
+                      <button key={n} onClick={() => setCurrentPage(n)}
+                        style={{ padding: '6px 10px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: n === currentPage ? 'default' : 'pointer', minWidth: '36px', background: n === currentPage ? 'linear-gradient(135deg, #6366f1, #7c3aed)' : 'rgba(99,102,241,0.08)', border: n === currentPage ? 'none' : '1px solid rgba(99,102,241,0.3)', color: n === currentPage ? '#fff' : '#818cf8', transition: 'all 0.2s' }}>
+                        {n + 1}
+                      </button>
+                    ))}
+                    <button onClick={() => setCurrentPage(p => Math.min(totalPages - 1, p + 1))} disabled={currentPage >= totalPages - 1}
+                      style={{ padding: '6px 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 600, cursor: currentPage >= totalPages - 1 ? 'not-allowed' : 'pointer', background: currentPage >= totalPages - 1 ? 'transparent' : 'rgba(99,102,241,0.12)', border: currentPage >= totalPages - 1 ? '1px solid rgba(99,102,241,0.2)' : '1px solid rgba(99,102,241,0.5)', color: currentPage >= totalPages - 1 ? '#4b5163' : '#818cf8', transition: 'all 0.2s' }}>
+                      Siguiente →
+                    </button>
+                  </div>
+                </div>
+              )
+            })()}
           </div>
         )}
       </div>

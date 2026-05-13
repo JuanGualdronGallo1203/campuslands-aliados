@@ -45,7 +45,7 @@ export interface ReferidosPage {
   total: number
 }
 
-const PAGE_SIZE = 50
+const PAGE_SIZE = 6
 
 export async function listarReferidos(
   codigoAliado: string,
