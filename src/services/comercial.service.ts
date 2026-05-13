@@ -71,10 +71,10 @@ export interface LeadComercial {
   contactado: boolean
   comentarios?: string
   prioridad?: Prioridad
-  fecha_registro?: string
-  fecha_contactado?: string
-  fecha_pospuesto?: string
-  fecha_visita?: string
+  fecha_registro?: string | null
+  fecha_contactado?: string | null
+  fecha_pospuesto?: string | null
+  fecha_visita?: string | null
 }
 
 export interface LeadFormData {
@@ -185,25 +185,39 @@ export async function crearLead(comercialId: number, datos: LeadFormData): Promi
   return { data: null, error: leadError?.message ?? null }
 }
 
+/**
+ * Construye un objeto de actualización seguro para Supabase.
+ * - Campos `undefined` en el input → se omiten (la BD mantiene su valor actual).
+ * - Campos con string vacío `""` → se convierten a `null` (limpieza intencional).
+ * - Campos con valor → se envían tal cual.
+ * - Booleanos → se envían siempre que estén definidos.
+ */
+function buildSafeUpdate(datos: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(datos)) {
+    if (value === undefined) continue // Campo no incluido → no tocar en la BD
+    if (value === '') {
+      result[key] = null // Cadena vacía = limpieza intencional
+    } else {
+      result[key] = value
+    }
+  }
+  return result
+}
+
 export async function actualizarLead(
   referidoId: number,
   datos: Partial<LeadFormData>
 ): Promise<ApiResponse<null>> {
+  const updateData = buildSafeUpdate(datos as Record<string, unknown>)
+
+  if (Object.keys(updateData).length === 0) {
+    return { data: null, error: null } // Nada que actualizar
+  }
+
   const { error } = await supabase
     .from('referido')
-    .update({
-      nombre: datos.nombre || undefined,
-      apellido: datos.apellido || null,
-      telefono: datos.telefono || null,
-      edad: datos.edad ?? null,
-      interes: datos.interes || null,
-      trazabilidad: datos.trazabilidad || null,
-      jornada_interes: datos.jornada_interes || null,
-      seguimiento: datos.seguimiento,
-      prioridad: datos.prioridad || null,
-      fecha_pospuesto: datos.fecha_pospuesto !== undefined ? datos.fecha_pospuesto : undefined,
-      fecha_visita: datos.fecha_visita !== undefined ? datos.fecha_visita : undefined,
-    })
+    .update(updateData)
     .eq('id', referidoId)
 
   return { data: null, error: error?.message ?? null }
