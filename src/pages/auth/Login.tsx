@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { resolveLoginEmail, getTelefonoPorCorreo, getCorreoPorTelefono, telefonoToEmail } from '../../services/auth.service'
@@ -12,6 +12,12 @@ export default function Login() {
   const [form, setForm] = useState({ identifier: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const noAccessError = useMemo(() => {
+    if (!loading && user && !['administrador', 'aliado', 'comercial'].includes(user.rol)) {
+      return 'Cuenta sin acceso configurado. Contacta al administrador.'
+    }
+    return null
+  }, [user, loading])
 
   // Redirect once AuthContext has fully resolved the user + role
   useEffect(() => {
@@ -19,10 +25,6 @@ export default function Login() {
     if (user.rol === 'administrador') navigate(ROUTES.ADMIN, { replace: true })
     else if (user.rol === 'aliado') navigate(ROUTES.ALIADO_DASHBOARD, { replace: true })
     else if (user.rol === 'comercial') navigate(ROUTES.COMERCIAL_LEADS_CONTACTADOS, { replace: true })
-    else {
-      // Autenticado pero sin perfil en ninguna tabla de rol
-      setError('Cuenta sin acceso configurado. Contacta al administrador.')
-    }
   }, [user, loading, navigate])
 
   async function handleSubmit(e: React.FormEvent) {
@@ -148,7 +150,7 @@ export default function Login() {
             </div>
 
             {/* Error */}
-            {error && <p className="login-error">{error}</p>}
+            {(error || noAccessError) && <p className="login-error">{error || noAccessError}</p>}
 
             <button type="submit" className="login-submit" disabled={loading}>
               {loading ? 'Iniciando sesión...' : 'Iniciar sesión'}

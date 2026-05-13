@@ -196,13 +196,22 @@ export default function ReferidosAdminList() {
     setGuardando(true)
     setFormError(null)
 
+    // Sincronización automática: Si el interés es 'Pospuesto' y no hay fecha de visita manual, usamos fecha_pospuesto
+    const finalForm = { ...form }
+    if (finalForm.interes === 'Pospuesto' && finalForm.fecha_pospuesto && !finalForm.fecha_visita) {
+      const baseDate = finalForm.fecha_pospuesto.slice(0, 10)
+      const dateWithTime = new Date(baseDate + 'T12:00:00').toISOString()
+      finalForm.fecha_visita = dateWithTime
+      finalForm.fecha_pospuesto = dateWithTime
+    }
+
     let error: string | null = null
 
     if (modalMode === 'crear') {
       if (!codigoAliado) { setFormError('Debes seleccionar un aliado.'); setGuardando(false); return }
-      ;({ error } = await crearReferido(form, codigoAliado, comercialId ? Number(comercialId) : undefined))
+      ;({ error } = await crearReferido(finalForm, codigoAliado, comercialId ? Number(comercialId) : undefined))
     } else {
-      ;({ error } = await actualizarReferido(editId!, form))
+      ;({ error } = await actualizarReferido(editId!, finalForm))
     }
 
     setGuardando(false)

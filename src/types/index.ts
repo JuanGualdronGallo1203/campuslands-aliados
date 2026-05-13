@@ -3,6 +3,5 @@ export interface ApiResponse<T> {
   error: string | null
 }
 
-export * from './aliado.types'
 export * from './auth.types'
 export * from './comercial.types'

@@ -194,26 +194,38 @@ export async function actualizarComentario(
   return { data: null, error: error?.message ?? null }
 }
 
+/**
+ * Construye un objeto de actualización seguro para Supabase.
+ * - Campos `undefined` → se omiten (la BD mantiene su valor actual).
+ * - Cadena vacía `""` → se convierte a `null` (limpieza intencional).
+ * - Valores reales → se envían tal cual.
+ */
+function buildSafeUpdate(datos: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(datos)) {
+    if (value === undefined) continue
+    if (value === '') {
+      result[key] = null
+    } else {
+      result[key] = value
+    }
+  }
+  return result
+}
+
 export async function actualizarReferido(
   id: number,
   datos: Partial<ReferidoFormData>
 ): Promise<ApiResponse<null>> {
+  const updateData = buildSafeUpdate(datos as Record<string, unknown>)
+
+  if (Object.keys(updateData).length === 0) {
+    return { data: null, error: null }
+  }
+
   const { error } = await supabase
     .from('referido')
-    .update({
-      nombre: datos.nombre,
-      segundo_nombre: datos.segundo_nombre || null,
-      apellido: datos.apellido,
-      segund_apellido: datos.segund_apellido || null,
-      telefono: datos.telefono,
-      edad: datos.edad ?? null,
-      interes: datos.interes || null,
-      jornada_interes: datos.jornada_interes || null,
-      prioridad: datos.prioridad || null,
-      comentarios: datos.comentarios || null,
-      fecha_pospuesto: datos.fecha_pospuesto !== undefined ? datos.fecha_pospuesto : undefined,
-      fecha_visita: datos.fecha_visita !== undefined ? datos.fecha_visita : undefined,
-    })
+    .update(updateData)
     .eq('id', id)
   return { data: null, error: error?.message ?? null }
 }
