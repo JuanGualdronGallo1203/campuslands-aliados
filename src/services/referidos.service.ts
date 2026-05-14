@@ -22,6 +22,7 @@ export interface Referido {
   nombre_comercial?: string
   fecha_pospuesto?: string
   fecha_visita?: string
+  fecha_contactado?: string
 }
 
 export interface ReferidoFormData {
@@ -62,7 +63,7 @@ export async function listarReferidos(
     .from('referido')
     .select(
       `id, nombre, segundo_nombre, apellido, segund_apellido, edad, fecha_registro,
-       interes, trazabilidad, jornada_interes, seguimiento, contactado, comentarios,
+       interes, trazabilidad, jornada_interes, seguimiento, contactado, fecha_contactado, comentarios,
        codigo_aliado, telefono,
        leads(comercial_id, comercial(nombre, apellido))`,
       { count: 'exact' }
@@ -161,14 +162,26 @@ export async function crearReferido(
 export async function toggleContactado(
   id: number,
   contactado: boolean,
+  fechaContactado?: string | null,
   trazabilidad?: string
 ): Promise<ApiResponse<null>> {
-  const updateData: Record<string, unknown> = { contactado }
+  const updateData: any = { 
+    contactado,
+    fecha_contactado: fechaContactado === undefined ? undefined : fechaContactado 
+  }
+  
   if (trazabilidad !== undefined) updateData.trazabilidad = trazabilidad
-  const { error } = await supabase
+  
+  // Limpiar campos undefined
+  Object.keys(updateData).forEach(key => updateData[key] === undefined && delete updateData[key])
+
+  const { data, error } = await supabase
     .from('referido')
     .update(updateData)
     .eq('id', id)
+    .select()
+    .single()
+    
   return { data: null, error: error?.message ?? null }
 }
 
@@ -304,7 +317,7 @@ export async function listarReferidosAdmin(
     .from('referido')
     .select(
       `id, nombre, segundo_nombre, apellido, segund_apellido, edad, telefono, interes, jornada_interes,
-       prioridad, contactado, codigo_aliado, fecha_registro, comentarios, fecha_pospuesto, fecha_visita,
+       prioridad, contactado, fecha_contactado, codigo_aliado, fecha_registro, comentarios, fecha_pospuesto, fecha_visita,
        aliado!referido_codigo_aliado_fkey(nombre, apellido)`,
       { count: 'exact' }
     )

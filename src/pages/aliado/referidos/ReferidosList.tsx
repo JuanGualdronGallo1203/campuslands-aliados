@@ -9,11 +9,15 @@ import {
   listarMensajesAliado,
   editarMensajeAliado,
   eliminarMensajeAliado,
+  toggleContactado,
   type Referido,
   type ReferidoFormData,
   type MensajeAliado,
 } from '../../../services/referidos.service'
 import { listarObservaciones, listarTrazabilidadHistorial, type Observacion, type TrazabilidadHistorial } from '../../../services/comercial.service'
+import DatePicker from 'react-datepicker'
+import 'react-datepicker/dist/react-datepicker.css'
+import { es } from 'date-fns/locale'
 
 const TRAZABILIDAD_COLOR: Record<string, { bg: string; color: string }> = {
   'En proceso': { bg: 'rgba(245,158,11,0.15)',  color: '#fbbf24' },
@@ -76,6 +80,11 @@ export default function ReferidosList() {
   const [editandoItem, setEditandoItem] = useState<{ id: number; texto: string } | null>(null)
   const [editSavingChat, setEditSavingChat] = useState(false)
   const [confirmEliminar, setConfirmEliminar] = useState<number | null>(null)
+
+  // Estados para contacto
+  const [contactandoReferido, setContactandoReferido] = useState<Referido | null>(null)
+  const [selectedContactDate, setSelectedContactDate] = useState<Date | null>(new Date())
+  const [savingContact, setSavingContact] = useState(false)
 
   const totalPages = Math.ceil(total / PAGE_SIZE)
 
@@ -172,6 +181,39 @@ export default function ReferidosList() {
       setChatItems(prev => prev.filter(i => !(i.id === id && i.tipo === 'aliado')))
     }
     setConfirmEliminar(null)
+  }
+
+  async function handleUpdateContacto(r: Referido, valor: string) {
+    if (valor === 'false') {
+      // Marcar como NO contactado (Pendiente)
+      setLoading(true)
+      const { error } = await toggleContactado(r.id, false, null)
+      if (error) {
+        alert(`La base de datos rechazó la actualización:\n\n${error}\n\nRevisa las políticas (RLS) en Supabase para la tabla 'referido'.`)
+      }
+      await cargar()
+    } else if (valor === 'true') {
+      // Abrir modal para marcar como SÍ contactado
+      setContactandoReferido(r)
+      setSelectedContactDate(new Date())
+    }
+  }
+
+  async function guardarContacto() {
+    if (!contactandoReferido || !selectedContactDate) return
+    setSavingContact(true)
+    const { error } = await toggleContactado(
+      contactandoReferido.id, 
+      true, 
+      selectedContactDate.toISOString()
+    )
+    if (error) {
+      alert(`Error al guardar contacto: ${error}`)
+    } else {
+      setContactandoReferido(null)
+      await cargar()
+    }
+    setSavingContact(false)
   }
 
   function formatFechaChat(iso: string): string {
@@ -308,7 +350,7 @@ export default function ReferidosList() {
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                    {['Nombre', 'Edad', 'Interés', 'Trazabilidad', 'Jornada', 'Comercial', 'Actividad'].map(h => (
+                    {['Registro', 'Nombre', 'Edad', 'Interés', 'Contactado', 'Fecha Contacto', 'Trazabilidad', 'Jornada', 'Comercial', 'Actividad'].map(h => (
                       <th key={h} style={{ padding: '13px 14px', textAlign: 'left', fontSize: '11px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
@@ -323,6 +365,9 @@ export default function ReferidosList() {
                         style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', transition: 'background 0.2s', backgroundColor: 'transparent' }}
                         onMouseOver={e => e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.015)'}
                         onMouseOut={e => e.currentTarget.style.backgroundColor = 'transparent'}>
+                        <td data-label="Registro" style={{ padding: '13px 14px', color: '#6b7280', fontSize: '13px', whiteSpace: 'nowrap' }}>
+                          {r.fecha_registro ? new Date(r.fecha_registro).toLocaleDateString('es-CO') : '—'}
+                        </td>
                         <td data-label="Nombre" style={{ padding: '13px 14px', color: '#f3f4f6', fontSize: '14px', fontWeight: 500, whiteSpace: 'nowrap' }}>
                           {[r.nombre, r.segundo_nombre, r.apellido, r.segund_apellido].filter(Boolean).join(' ')}
                         </td>
@@ -335,6 +380,85 @@ export default function ReferidosList() {
                               {r.interes}
                             </span>
                           ) : <span style={{ color: '#4b5163' }}>—</span>}
+                        </td>
+                        <td data-label="Contactado" style={{ padding: '13px 14px' }}>
+                          <select
+                            key={`${r.id}-${r.contactado}`}
+                            defaultValue={String(r.contactado)}
+                            onChange={(e) => handleUpdateContacto(r, e.target.value)}
+                            style={{
+                              padding: '5px 10px',
+                              borderRadius: '8px',
+                              background: r.contactado ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
+                              border: `1px solid ${r.contactado ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`,
+                              color: r.contactado ? '#6ee7b7' : '#fca5a5',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              outline: 'none',
+                              cursor: 'pointer',
+                              width: '100%'
+                            }}
+                          >
+                            <option value="false" style={{ background: '#111218', color: '#fca5a5' }}>No (Pendiente)</option>
+                            <option value="true" style={{ background: '#111218', color: '#6ee7b7' }}>Sí (Contactado)</option>
+                          </select>
+                        </td>
+                        <td data-label="Fecha Contacto" style={{ padding: '13px 14px' }}>
+                          {r.contactado ? (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <div 
+                                onClick={() => {
+                                  setContactandoReferido(r)
+                                  setSelectedContactDate(r.fecha_contactado ? new Date(r.fecha_contactado) : new Date())
+                                }}
+                                style={{ 
+                                  fontSize: '13px', 
+                                  color: '#9ca3af',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  transition: 'color 0.2s'
+                                }}
+                                onMouseOver={e => e.currentTarget.style.color = '#818cf8'}
+                                onMouseOut={e => e.currentTarget.style.color = '#9ca3af'}
+                                title="Haga clic para editar fecha de contacto"
+                              >
+                                <span style={{ whiteSpace: 'nowrap' }}>
+                                  {r.fecha_contactado ? new Date(r.fecha_contactado).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' }) : 'Sin fecha'}
+                                </span>
+                                <span style={{ fontSize: '14px', opacity: 0.7 }}>✎</span>
+                              </div>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  if (confirm('¿Deseas eliminar la fecha de contacto y marcar al referido como pendiente?')) {
+                                    handleUpdateContacto(r, 'false')
+                                  }
+                                }}
+                                style={{
+                                  background: 'rgba(239,68,68,0.1)',
+                                  border: '1px solid rgba(239,68,68,0.3)',
+                                  color: '#fca5a5',
+                                  borderRadius: '6px',
+                                  padding: '2px 6px',
+                                  fontSize: '12px',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  transition: 'all 0.2s'
+                                }}
+                                onMouseOver={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.2)'; e.currentTarget.style.color = '#f87171' }}
+                                onMouseOut={e => { e.currentTarget.style.background = 'rgba(239,68,68,0.1)'; e.currentTarget.style.color = '#fca5a5' }}
+                                title="Eliminar fecha de contacto"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ) : (
+                            <span style={{ color: '#4b5163', fontSize: '13px' }}>—</span>
+                          )}
                         </td>
                         <td data-label="Trazabilidad" style={{ padding: '13px 14px' }}>
                           {trazColor ? (
@@ -694,6 +818,58 @@ export default function ReferidosList() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Modal fecha de contacto */}
+      {contactandoReferido && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '20px' }}>
+          <div style={{ background: '#1a1c25', border: '1px solid #2e3040', borderRadius: '16px', padding: '28px', width: '100%', maxWidth: '380px' }}>
+            <h3 style={{ color: '#f3f4f6', fontSize: '16px', fontWeight: 700, margin: '0 0 8px' }}>Registrar fecha de contacto</h3>
+            <p style={{ color: '#9ca3af', fontSize: '13px', margin: '0 0 20px', lineHeight: 1.5 }}>
+              Indica la fecha y hora en que lograste contactar a <strong>{contactandoReferido.nombre}</strong>.
+            </p>
+
+            <div style={{ marginBottom: '24px' }}>
+              <label style={{ display: 'block', fontSize: '12px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>Fecha y Hora *</label>
+              <DatePicker
+                selected={selectedContactDate}
+                onChange={(date) => setSelectedContactDate(date)}
+                showTimeSelect
+                dateFormat="Pp"
+                locale={es}
+                placeholderText="Seleccionar fecha y hora"
+                customInput={
+                  <input style={{
+                    width: '100%', background: '#0d0e14', border: '1px solid #2e3040',
+                    borderRadius: '8px', padding: '11px 12px', fontSize: '14px',
+                    color: '#f3f4f6', outline: 'none', boxSizing: 'border-box'
+                  }} />
+                }
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                onClick={() => setContactandoReferido(null)}
+                style={{ flex: 1, padding: '10px', background: 'transparent', border: '1px solid #2e3040', borderRadius: '8px', color: '#9ca3af', fontSize: '14px', cursor: 'pointer' }}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={guardarContacto}
+                disabled={savingContact || !selectedContactDate}
+                style={{
+                  flex: 1, padding: '10px',
+                  background: 'linear-gradient(135deg, #6366f1, #7c3aed)',
+                  border: 'none', borderRadius: '8px', color: '#fff',
+                  fontSize: '14px', fontWeight: 600, cursor: (savingContact || !selectedContactDate) ? 'not-allowed' : 'pointer',
+                  opacity: (savingContact || !selectedContactDate) ? 0.7 : 1
+                }}
+              >
+                {savingContact ? 'Guardando...' : 'Confirmar'}
+              </button>
+            </div>
           </div>
         </div>
       )}
