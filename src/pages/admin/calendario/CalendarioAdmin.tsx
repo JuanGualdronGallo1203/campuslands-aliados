@@ -90,7 +90,7 @@ export default function CalendarioAdmin() {
         </div>
       </div>
 
-      <div className="admin-content" style={{ overflow: 'hidden' }}>
+      <div className="admin-content admin-content-fill">
         <VistaCalendario
           visitas={visitasFiltradas}
           isAdmin={true}

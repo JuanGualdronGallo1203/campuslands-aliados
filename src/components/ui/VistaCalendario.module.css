@@ -1,13 +1,12 @@
-/* ── Layout principal: split view ocupa todo el espacio disponible ── */
 .splitView {
   display: flex;
   flex-direction: row;
   gap: 1.5rem;
   width: 100%;
-  height: calc(100vh - 130px);
+  flex: 1;
   min-height: 0;
-  align-items: flex-start;
-  overflow: hidden; /* evita que el splitView genere barra de página */
+  align-items: stretch;
+  overflow: hidden;
 }
 
 /* ── Panel Izquierdo: Calendario ── */
@@ -20,7 +19,8 @@
   padding: 1.2rem;
   display: flex;
   flex-direction: column;
-  height: max-content;
+  min-height: 0;
+  overflow: auto;
 }
 
 .calendarNav {
@@ -196,8 +196,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  /* Misma altura que el split para hacer scroll solo en la lista */
-  height: calc(100vh - 130px);
+  /* Misma altura que el splitView */
+  height: 100%;
   min-height: 0;
 }
 
@@ -377,16 +377,20 @@
 @media (max-width: 900px) {
   .splitView {
     flex-direction: column;
+    flex: none; /* Deja de crecer con el padre en modo columna */
     height: auto;
     gap: 1rem;
+    overflow: visible;
   }
 
   .calendarPane {
     width: 100%;
+    min-height: unset;
   }
 
   .agendaPane {
     width: 100%;
+    max-height: unset;
     height: 420px; /* Altura fija para que haga scroll en móvil */
   }
 
