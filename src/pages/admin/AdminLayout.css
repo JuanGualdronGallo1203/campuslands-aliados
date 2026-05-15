@@ -1,6 +1,7 @@
 @import url('https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&f[]=satoshi@400,500,700&display=swap');
 
 .admin-shell {
+  position: relative;
   display: flex;
   height: 100vh;
   height: 100dvh;
@@ -241,6 +242,19 @@
   overflow: auto; /* Default for regular lists */
 }
 
+/* Modificador: oculta visualmente el scrollbar vertical del admin-content
+   manteniendo el scroll funcional (rueda, touch, teclado). Lo aplican las
+   páginas de referidos (admin y aliado) que solo necesitan scroll horizontal
+   en la tabla. */
+.admin-content.hide-v-scroll {
+  scrollbar-width: none;        /* Firefox */
+  -ms-overflow-style: none;     /* IE / Edge legacy */
+}
+.admin-content.hide-v-scroll::-webkit-scrollbar {
+  width: 0;
+  display: none;
+}
+
 /* For pages that should be full-height and handle their own scrolling internally (like the Calendar) */
 @media (min-width: 901px) {
   .admin-content-fill {
@@ -294,6 +308,28 @@
 /* ── Campanita: ocultar versión desktop en mobile (se muestra dentro del mobile-header) ── */
 .campana-desktop {
   display: flex;
+}
+
+/* ── Viewports cortos (típico de escalado Windows 125%, ~864px de alto) ──
+   Reduce paddings verticales para que las páginas con tabla larga (referidos,
+   leads, etc.) puedan mostrar header + filtros + tabla + paginación sin cortes. */
+@media (max-height: 900px) and (min-width: 861px) {
+  .admin-topbar {
+    padding: 16px 80px 16px 32px;
+  }
+  .admin-topbar h1 {
+    font-size: 22px;
+  }
+  .admin-content {
+    padding: 18px 32px;
+  }
+  /* Filas de tabla más compactas: los td/th tienen padding inline (14px 16px),
+     usamos !important sólo dentro de admin-content para no afectar otras vistas. */
+  .admin-content table td,
+  .admin-content table th {
+    padding-top: 9px !important;
+    padding-bottom: 9px !important;
+  }
 }
 
 /* ── Pantallas medianas (861px – 1100px) ── */

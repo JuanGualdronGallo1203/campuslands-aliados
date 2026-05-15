@@ -111,6 +111,13 @@ export default function ReferidosList() {
   // Resetear página al cambiar filtros
   useEffect(() => { setPage(0) }, [search, filtroTrazabilidad, filtroInteres, filtroContactado])
 
+  // Oculta el scrollbar vertical del admin-content (compartido con aliado) en esta página
+  useEffect(() => {
+    const el = document.querySelector('.admin-content')
+    el?.classList.add('hide-v-scroll')
+    return () => { el?.classList.remove('hide-v-scroll') }
+  }, [])
+
   async function handleCrear(e: React.FormEvent) {
     e.preventDefault()
     if (!codigoAliado) return
@@ -346,7 +353,7 @@ export default function ReferidosList() {
           <p style={{ color: '#6b7280' }}>No hay referidos aún.</p>
         ) : (
           <>
-            <div style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '16px', overflow: 'auto', boxShadow: '0 8px 32px rgba(0,0,0,0.1)' }}>
+            <div style={{ background: 'rgba(255,255,255,0.01)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '16px', overflowX: 'auto', overflowY: 'hidden', boxShadow: '0 8px 32px rgba(0,0,0,0.1)', flexShrink: 0 }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '900px' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>

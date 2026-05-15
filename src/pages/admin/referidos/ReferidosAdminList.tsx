@@ -146,6 +146,13 @@ export default function ReferidosAdminList() {
     }
   }, [showModal, showImportar])
 
+  // Oculta el scrollbar vertical del admin-content en esta página
+  useEffect(() => {
+    const el = document.querySelector('.admin-content')
+    el?.classList.add('hide-v-scroll')
+    return () => { el?.classList.remove('hide-v-scroll') }
+  }, [])
+
   function cargarDatosModal() {
     if (aliados.length === 0) listarAliadosAdmin().then(({ data }) => setAliados(data ?? []))
     if (comerciales.length === 0) listarComerciales().then(({ data }) => setComerciales((data ?? []).filter(c => c.activo)))
@@ -318,9 +325,8 @@ export default function ReferidosAdminList() {
             {search || filtroInteres || filtroPrioridad || filtroContactado ? 'Sin resultados para los filtros aplicados.' : 'No hay referidos registrados aún.'}
           </p>
         ) : (
-          <div style={{ background: '#1a1c25', borderRadius: '12px', overflow: 'hidden' }}>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <div style={{ background: '#1a1c25', borderRadius: '12px', overflowX: 'auto', overflowY: 'hidden', flexShrink: 0 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #1e2030' }}>
                     {HEADERS.map(h => (
@@ -442,7 +448,6 @@ export default function ReferidosAdminList() {
                   ))}
                 </tbody>
               </table>
-            </div>
             <div style={{ padding: '12px 16px', borderTop: '1px solid #1e2030', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
               <span style={{ fontSize: '13px', color: '#4b5163' }}>{total} referido{total !== 1 ? 's' : ''} en total</span>
               {totalPages > 1 && (() => {
