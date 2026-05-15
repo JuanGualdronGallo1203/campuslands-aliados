@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { getAdminDatos } from '../../services/admin.service'
 import { ROUTES } from '../../constants/routes'
+import CampanillaNotificaciones from '../../components/ui/CampanillaNotificaciones'
 import './AdminLayout.css'
 
 const navItems = [
@@ -113,6 +115,14 @@ export default function AdminLayout() {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [adminId, setAdminId] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (!user?.id) return
+    getAdminDatos(user.id).then(({ data }) => {
+      if (data) setAdminId(data.id)
+    })
+  }, [user])
 
   async function handleLogout() {
     await signOut()
@@ -165,6 +175,13 @@ export default function AdminLayout() {
         </div>
       </aside>
 
+      {/* ── Campanita desktop ── */}
+      {adminId && (
+        <div className="campana-desktop" style={{ position: 'absolute', top: '18px', right: '20px', zIndex: 45 }}>
+          <CampanillaNotificaciones tipo="administrador" entityId={adminId} />
+        </div>
+      )}
+
       {/* ── Contenido ── */}
       <main className="admin-main">
         <div className="admin-mobile-header">
@@ -180,6 +197,11 @@ export default function AdminLayout() {
             </svg>
           </button>
           <span className="admin-mobile-brand">Campuslands Admin</span>
+          {adminId && (
+            <div style={{ marginLeft: 'auto' }}>
+              <CampanillaNotificaciones tipo="administrador" entityId={adminId} />
+            </div>
+          )}
         </div>
         <Outlet />
       </main>

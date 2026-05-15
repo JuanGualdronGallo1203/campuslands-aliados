@@ -175,7 +175,7 @@ export async function toggleContactado(
   // Limpiar campos undefined
   Object.keys(updateData).forEach(key => updateData[key] === undefined && delete updateData[key])
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from('referido')
     .update(updateData)
     .eq('id', id)

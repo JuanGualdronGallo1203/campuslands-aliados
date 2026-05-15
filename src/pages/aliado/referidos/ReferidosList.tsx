@@ -834,7 +834,7 @@ export default function ReferidosList() {
               <label style={{ display: 'block', fontSize: '12px', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>Fecha y Hora *</label>
               <DatePicker
                 selected={selectedContactDate}
-                onChange={(date) => setSelectedContactDate(date)}
+                onChange={(date: Date | null) => setSelectedContactDate(date)}
                 showTimeSelect
                 dateFormat="Pp"
                 locale={es}

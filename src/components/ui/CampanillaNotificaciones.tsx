@@ -8,7 +8,7 @@ import {
 } from '../../services/notificacion.service'
 
 interface Props {
-  tipo: 'comercial' | 'aliado'
+  tipo: 'comercial' | 'aliado' | 'administrador'
   entityId: number
 }
 
@@ -26,6 +26,13 @@ export default function CampanillaNotificaciones({ tipo, entityId }: Props) {
   const [notifs, setNotifs] = useState<Notificacion[]>([])
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+
+  // Inicializar audio
+  useEffect(() => {
+    audioRef.current = new Audio('https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3')
+    audioRef.current.volume = 0.5
+  }, [])
 
   const noLeidas = notifs.filter(n => !n.leida).length
 
@@ -35,10 +42,24 @@ export default function CampanillaNotificaciones({ tipo, entityId }: Props) {
     })
   }
 
+  function playSound() {
+    if (audioRef.current) {
+      audioRef.current.currentTime = 0
+      audioRef.current.play().catch(() => {
+        // Los navegadores a veces bloquean el audio sin interacción previa
+        console.warn('El audio de notificación fue bloqueado por el navegador.')
+      })
+    }
+  }
+
   useEffect(() => {
     cargar()
 
-    const col = tipo === 'comercial' ? 'comercial_id' : 'aliado_id'
+    let col = ''
+    if (tipo === 'comercial') col = 'comercial_id'
+    else if (tipo === 'aliado') col = 'aliado_id'
+    else col = 'administrador_id'
+
     const channel = supabase
       .channel(`notif-${tipo}-${entityId}`)
       .on(
@@ -50,10 +71,17 @@ export default function CampanillaNotificaciones({ tipo, entityId }: Props) {
           filter: `${col}=eq.${entityId}`,
         },
         (payload) => {
-          setNotifs(prev => [payload.new as Notificacion, ...prev])
+          const nueva = payload.new as Notificacion
+          setNotifs(prev => [nueva, ...prev])
+          playSound()
         }
       )
-      .subscribe()
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          // Recargar al suscribirse para asegurar que no perdimos nada durante la conexión
+          cargar()
+        }
+      })
 
     return () => { supabase.removeChannel(channel) }
   }, [tipo, entityId])
