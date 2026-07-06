@@ -10,10 +10,12 @@ import {
   editarMensajeAliado,
   eliminarMensajeAliado,
   toggleContactado,
+  exportarTodosReferidosAliado,
   type Referido,
   type ReferidoFormData,
   type MensajeAliado,
 } from '../../../services/referidos.service'
+import { exportToExcel } from '../../../utils/excel.utils'
 import { listarObservaciones, listarTrazabilidadHistorial, type Observacion, type TrazabilidadHistorial } from '../../../services/comercial.service'
 import DatePicker from 'react-datepicker'
 import 'react-datepicker/dist/react-datepicker.css'
@@ -117,6 +119,36 @@ export default function ReferidosList() {
     el?.classList.add('hide-v-scroll')
     return () => { el?.classList.remove('hide-v-scroll') }
   }, [])
+
+  async function handleExportExcel() {
+    if (!codigoAliado) return;
+    setLoading(true);
+    const contactadoFiltro = filtroContactado === '' ? null : filtroContactado === 'true';
+    
+    // Para simplificar, exportaremos solo los referidos que están cargados (paginados)
+    // o podríamos buscar todo. Pero en este contexto, vamos a exportar todo el listado de este aliado sin límite.
+    const { data, error } = await exportarTodosReferidosAliado(codigoAliado, search, filtroTrazabilidad || undefined, filtroInteres || undefined, contactadoFiltro);
+    if (error) {
+      setError(error);
+    } else if (data) {
+      const dataToExport = data.map(r => ({
+        'Fecha Registro': r.fecha_registro ? new Date(r.fecha_registro).toLocaleString('es-CO') : '',
+        'Nombre': r.nombre,
+        'Segundo Nombre': r.segundo_nombre || '',
+        'Apellido': r.apellido || '',
+        'Segundo Apellido': r.segund_apellido || '',
+        'Edad': r.edad || '',
+        'Interés': r.interes || '',
+        'Contactado': r.contactado ? 'Sí' : 'No',
+        'Fecha Contacto': r.fecha_contactado ? new Date(r.fecha_contactado).toLocaleString('es-CO') : '',
+        'Trazabilidad': r.trazabilidad || '',
+        'Jornada': r.jornada_interes || '',
+        'Comercial': r.nombre_comercial || ''
+      }));
+      exportToExcel(dataToExport, 'mis-referidos');
+    }
+    setLoading(false);
+  }
 
   async function handleCrear(e: React.FormEvent) {
     e.preventDefault()
@@ -296,16 +328,35 @@ export default function ReferidosList() {
             referido{total !== 1 ? 's' : ''} en total
           </p>
         </div>
-        <button
-          onClick={() => setShowModal(true)}
-          style={{
-            padding: '9px 18px', background: 'linear-gradient(135deg, #6366f1, #7c3aed)',
-            border: 'none', borderRadius: '8px', color: '#fff', fontSize: '14px',
-            fontWeight: 500, cursor: 'pointer',
-          }}
-        >
-          + Agregar referido
-        </button>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button
+            onClick={handleExportExcel}
+            style={{
+              padding: '10px', background: '#1a1c25',
+              border: '1px solid #2e3040', borderRadius: '8px', color: '#10b981',
+              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
+            }}
+            title="Exportar a Excel"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="8" y1="13" x2="16" y2="13"></line>
+              <line x1="8" y1="17" x2="16" y2="17"></line>
+              <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+          </button>
+          <button
+            onClick={() => setShowModal(true)}
+            style={{
+              padding: '9px 18px', background: 'linear-gradient(135deg, #6366f1, #7c3aed)',
+              border: 'none', borderRadius: '8px', color: '#fff', fontSize: '14px',
+              fontWeight: 500, cursor: 'pointer',
+            }}
+          >
+            + Agregar referido
+          </button>
+        </div>
       </div>
 
       <div className="admin-content">

@@ -97,6 +97,49 @@ export async function listarReferidos(
   }
 }
 
+export async function exportarTodosReferidosAliado(
+  codigoAliado: string,
+  search: string = '',
+  filtroTrazabilidad?: string,
+  filtroInteres?: string,
+  filtroContactado?: boolean | null
+): Promise<ApiResponse<Referido[]>> {
+  let query = supabase
+    .from('referido')
+    .select(
+      `id, nombre, segundo_nombre, apellido, segund_apellido, edad, fecha_registro,
+       interes, trazabilidad, jornada_interes, seguimiento, contactado, fecha_contactado, comentarios,
+       codigo_aliado, telefono,
+       leads(comercial_id, comercial(nombre, apellido))`
+    )
+    .eq('codigo_aliado', codigoAliado)
+    .order('fecha_registro', { ascending: false })
+
+  if (search.trim()) {
+    query = query.or(`nombre.ilike.%${search}%,apellido.ilike.%${search}%`)
+  }
+  if (filtroTrazabilidad) query = query.eq('trazabilidad', filtroTrazabilidad)
+  if (filtroInteres) query = query.eq('interes', filtroInteres)
+  if (filtroContactado !== null && filtroContactado !== undefined) {
+    query = query.eq('contactado', filtroContactado)
+  }
+
+  const { data, error } = await query
+
+  const referidos = (data ?? []).map((r: any) => ({
+    ...r,
+    nombre_comercial: r.leads?.[0]?.comercial
+      ? `${r.leads[0].comercial.nombre} ${r.leads[0].comercial.apellido ?? ''}`.trim()
+      : undefined,
+    leads: undefined,
+  }))
+
+  return {
+    data: referidos as Referido[],
+    error: error?.message ?? null,
+  }
+}
+
 export async function validarTelefonoEnSheets(
   telefono: string
 ): Promise<ApiResponse<{ permitido: boolean; mensaje?: string }>> {
@@ -345,6 +388,46 @@ export async function listarReferidosAdmin(
 
   return {
     data: { data: referidos as Referido[], total: count ?? 0 },
+    error: error?.message ?? null,
+  }
+}
+
+export async function exportarTodosReferidosAdmin(
+  search: string = '',
+  filtroInteres?: string,
+  filtroContactado?: boolean | null,
+  filtroPrioridad?: string
+): Promise<ApiResponse<Referido[]>> {
+  let query = supabase
+    .from('referido')
+    .select(
+      `id, nombre, segundo_nombre, apellido, segund_apellido, edad, telefono, interes, jornada_interes,
+       prioridad, contactado, fecha_contactado, codigo_aliado, fecha_registro, comentarios, fecha_pospuesto, fecha_visita,
+       aliado!referido_codigo_aliado_fkey(nombre, apellido)`
+    )
+    .order('fecha_registro', { ascending: false })
+
+  if (search.trim()) {
+    query = query.or(`nombre.ilike.%${search}%,apellido.ilike.%${search}%,codigo_aliado.ilike.%${search}%,telefono.ilike.%${search}%`)
+  }
+  if (filtroInteres) query = query.eq('interes', filtroInteres)
+  if (filtroPrioridad) query = query.eq('prioridad', filtroPrioridad)
+  if (filtroContactado !== null && filtroContactado !== undefined) {
+    query = query.eq('contactado', filtroContactado)
+  }
+
+  const { data, error } = await query
+
+  const referidos = (data ?? []).map((r: any) => ({
+    ...r,
+    nombre_aliado: r.aliado
+      ? `${r.aliado.nombre ?? ''} ${r.aliado.apellido ?? ''}`.trim()
+      : undefined,
+    aliado: undefined,
+  }))
+
+  return {
+    data: referidos as Referido[],
     error: error?.message ?? null,
   }
 }
