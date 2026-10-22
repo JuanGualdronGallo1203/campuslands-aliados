@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
-import { determinarRol } from '../services/auth.service'
+import { obtenerRoles } from '../services/auth.service'
+import type { Rol } from '../services/auth.service'
 import type { AuthState } from '../types'
 
 interface AuthContextValue extends AuthState {
   signIn: (email: string, password: string) => Promise<{ error: string | null; userId: string | null }>
   signOut: () => Promise<void>
+  cambiarRol: (nuevoRol: NonNullable<Rol>) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -38,11 +40,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         try {
           if (session?.user) {
-            const rol = await determinarRol(session.user.id)
+            const roles = await obtenerRoles(session.user.id)
             if (!active) return
+
+            // Preferencia de rol persistida en localStorage
+            const storedRole = (
+              localStorage.getItem(`campuslands_role_${session.user.id}`) ||
+              localStorage.getItem('campuslands_active_role')
+            ) as NonNullable<Rol> | null
+
+            const rolActivo = (storedRole && roles.includes(storedRole))
+              ? storedRole
+              : (roles[0] ?? 'usuario')
+
             loadedUserIdRef.current = session.user.id
             setState({
-              user: { id: session.user.id, email: session.user.email!, rol: rol ?? 'usuario' },
+              user: {
+                id: session.user.id,
+                email: session.user.email!,
+                rol: rolActivo,
+                roles,
+              },
               loading: false,
               error: null,
             })
@@ -74,12 +92,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: error?.message ?? null, userId: data.user?.id ?? null }
   }
 
+  function cambiarRol(nuevoRol: NonNullable<Rol>) {
+    setState(prev => {
+      if (!prev.user) return prev
+      if (!prev.user.roles?.includes(nuevoRol)) return prev
+
+      localStorage.setItem(`campuslands_role_${prev.user.id}`, nuevoRol)
+      localStorage.setItem('campuslands_active_role', nuevoRol)
+
+      return {
+        ...prev,
+        user: {
+          ...prev.user,
+          rol: nuevoRol,
+        },
+      }
+    })
+  }
+
   async function signOut() {
+    localStorage.removeItem('campuslands_active_role')
     await supabase.auth.signOut()
   }
 
   return (
-    <AuthContext.Provider value={{ ...state, signIn, signOut }}>
+    <AuthContext.Provider value={{ ...state, signIn, signOut, cambiarRol }}>
       {children}
     </AuthContext.Provider>
   )

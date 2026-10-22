@@ -3,6 +3,7 @@ export interface User {
   email: string
   nombre?: string
   rol: 'administrador' | 'aliado' | 'comercial' | 'usuario'
+  roles?: ('administrador' | 'aliado' | 'comercial')[]
 }
 
 export interface AuthState {

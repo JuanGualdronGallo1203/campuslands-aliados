@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { getAliadoPerfil } from '../../services/aliado.service'
 import { ROUTES } from '../../constants/routes'
 import CampanillaNotificaciones from '../../components/ui/CampanillaNotificaciones'
+import RoleSwitcher from '../../components/ui/RoleSwitcher'
 import './AliadoLayout.css'
 
 const navItems = [
@@ -141,6 +142,7 @@ export default function AliadoLayout() {
             <div className="admin-avatar">{initials}</div>
             <span className="admin-user-email">{user?.email}</span>
           </div>
+          <RoleSwitcher onRoleSwitched={() => setIsSidebarOpen(false)} />
           <button className="admin-logout-btn" onClick={handleLogout}>
             Cerrar sesión
           </button>

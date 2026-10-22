@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { getComercialDatos } from '../../services/comercial.service'
 import { ROUTES } from '../../constants/routes'
 import CampanillaNotificaciones from '../../components/ui/CampanillaNotificaciones'
+import RoleSwitcher from '../../components/ui/RoleSwitcher'
 import { useVisitasNotificaciones } from '../../hooks/useVisitasNotificaciones'
 import '../aliado/AliadoLayout.css'
 
@@ -145,6 +146,7 @@ export default function ComercialLayout() {
             <div className="admin-avatar">{initials}</div>
             <span className="admin-user-email">{user?.email}</span>
           </div>
+          <RoleSwitcher onRoleSwitched={() => setIsSidebarOpen(false)} />
           <button className="admin-logout-btn" onClick={handleLogout}>
             Cerrar sesión
           </button>

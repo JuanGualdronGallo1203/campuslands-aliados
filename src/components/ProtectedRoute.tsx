@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import type { Rol } from '../services/auth.service'
@@ -8,7 +9,14 @@ interface Props {
 }
 
 export default function ProtectedRoute({ rol }: Props) {
-  const { user, loading } = useAuth()
+  const { user, loading, cambiarRol } = useAuth()
+
+  // Sincronizar automáticamente el rol activo si el usuario navega a una ruta de otro de sus roles permitidos
+  useEffect(() => {
+    if (user && user.rol !== rol && user.roles?.includes(rol)) {
+      cambiarRol(rol)
+    }
+  }, [user, rol, cambiarRol])
 
   // Mientras se restaura la sesión, mostrar pantalla de carga
   if (loading) {
@@ -33,8 +41,11 @@ export default function ProtectedRoute({ rol }: Props) {
   // Sin sesión → al login
   if (!user) return <Navigate to={ROUTES.LOGIN} replace />
 
-  // Con sesión pero sin el rol requerido → al login
-  if (user.rol !== rol) return <Navigate to={ROUTES.LOGIN} replace />
+  // Si no tiene el rol activo ni lo tiene disponible entre sus roles permitidos → al login
+  if (user.rol !== rol && !user.roles?.includes(rol)) {
+    return <Navigate to={ROUTES.LOGIN} replace />
+  }
 
   return <Outlet />
 }
+

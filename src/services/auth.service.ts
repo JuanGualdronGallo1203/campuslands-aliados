@@ -54,21 +54,31 @@ export async function logout(): Promise<void> {
 export type Rol = 'administrador' | 'aliado' | 'comercial' | null
 
 /**
- * Determina el rol del usuario buscando su auth_user_id
+ * Determina todos los roles que tiene el usuario buscando su auth_user_id
+ * en las tablas de cada rol. Retorna un arreglo con todos los roles encontrados.
+ */
+export async function obtenerRoles(authUserId: string): Promise<NonNullable<Rol>[]> {
+  const [adminRes, comercialRes, aliadoRes] = await Promise.all([
+    supabase.from('administrador').select('id').eq('auth_user_id', authUserId).maybeSingle(),
+    supabase.from('comercial').select('id').eq('auth_user_id', authUserId).maybeSingle(),
+    supabase.from('aliado').select('id').eq('auth_user_id', authUserId).maybeSingle(),
+  ])
+
+  const roles: NonNullable<Rol>[] = []
+  if (adminRes.data)     roles.push('administrador')
+  if (comercialRes.data) roles.push('comercial')
+  if (aliadoRes.data)    roles.push('aliado')
+
+  return roles
+}
+
+/**
+ * Determina el rol inicial del usuario buscando su auth_user_id
  * en las tablas de cada rol. Retorna el primer rol encontrado.
  */
 export async function determinarRol(authUserId: string): Promise<Rol> {
-  const [adminRes, aliadoRes, comercialRes] = await Promise.all([
-    supabase.from('administrador').select('id').eq('auth_user_id', authUserId).maybeSingle(),
-    supabase.from('aliado').select('id').eq('auth_user_id', authUserId).maybeSingle(),
-    supabase.from('comercial').select('id').eq('auth_user_id', authUserId).maybeSingle(),
-  ])
-
-if (adminRes.data)     return 'administrador'
-  if (aliadoRes.data)    return 'aliado'
-  if (comercialRes.data) return 'comercial'
-
-  return null
+  const roles = await obtenerRoles(authUserId)
+  return roles[0] ?? null
 }
 
 /**
